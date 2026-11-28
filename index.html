@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ISRAFIL AI FOREX V4</title>
+<title>ISRAFIL AI FOREX V5</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:16px;background:#080e19;color:#f1f5f9;font-family:Arial}
@@ -12,7 +12,7 @@ h1{color:#38d9a9;font-size:25px}
 h3{margin-top:8px}
 .sub,.small{color:#94a3b8;font-size:13px}
 .card{background:#151f30;border:1px solid #29384e;padding:16px;border-radius:14px;margin:13px 0}
-.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 .price{font-size:25px;font-weight:bold;margin:12px 0}
 .pair{font-size:19px;font-weight:bold}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -22,16 +22,30 @@ h3{margin-top:8px}
 .green{color:#38d9a9}
 .red{color:#fb7185}
 .yellow{color:#fbbf24}
-button{background:#1d8e72;color:white;border:0;border-radius:9px;padding:13px 17px;font-size:14px}
+button{background:#1d8e72;color:white;border:0;border-radius:9px;padding:12px 14px;font-size:13px;cursor:pointer}
+button:disabled{opacity:.45}
+.btn-red{background:#9f3349}
+.btn-blue{background:#315d9c}
+.btn-yellow{background:#986e1c}
 .section{border-top:1px solid #29384e;margin-top:14px;padding-top:12px}
-footer{font-size:11px;color:#64748b;padding:20px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tabs button{background:#26364d}
+.tabs button.active{background:#1d8e72}
+.trade{background:#0c1524;border:1px solid #29384e;border-radius:10px;padding:12px;margin:10px 0}
+.trade p{margin:7px 0;font-size:13px;color:#cbd5e1}
+.trade-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.trade-actions button{padding:9px 11px}
+input{width:100%;background:#0c1524;color:white;border:1px solid #334155;padding:11px;border-radius:8px}
+.empty{color:#94a3b8;text-align:center;padding:20px;font-size:13px}
+footer{font-size:11px;color:#64748b;padding:20px 0;line-height:1.6}
+.hidden{display:none}
 </style>
 </head>
 <body>
 
 <header>
 <h1>ISRAFIL AI FOREX</h1>
-<div class="sub">PERSONAL TRADING COMMAND CENTER V4</div>
+<div class="sub">PERSONAL TRADING COMMAND CENTER V5</div>
 </header>
 
 <div class="card">
@@ -58,18 +72,48 @@ footer{font-size:11px;color:#64748b;padding:20px 0}
 <div class="card">
 <h3>RISK MANAGEMENT</h3>
 <div class="grid">
-<div class="metric">Virtual Balance<strong>$100,000</strong></div>
-<div class="metric">Risk Per Trade<strong>0.5%</strong></div>
-<div class="metric">Maximum Virtual Risk<strong>$500</strong></div>
-<div class="metric">Risk / Reward<strong>1 : 2</strong></div>
+<div class="metric">Virtual Balance<strong id="balance">$100,000</strong></div>
+<div class="metric">Risk Per Trade<strong>$250 (0.25%)</strong></div>
+<div class="metric">Maximum Virtual Risk<strong>$250</strong></div>
+<div class="metric">Reward Target<strong>$500 (1:2)</strong></div>
 <div class="metric">Real Orders<strong class="red">OFF</strong></div>
 <div class="metric">Auto Trading<strong class="red">DISABLED</strong></div>
+</div>
+<p class="small">Virtual P/L: <strong id="pnl">$0.00</strong></p>
+</div>
+
+<div class="card">
+<div class="row">
+<h3>AI TRADE JOURNAL V5</h3>
+<strong id="journalCount" class="green">0 TRADES</strong>
+</div>
+<p class="small">Fresh BUY/SELL signals are recorded here as virtual trades. No real orders are sent.</p>
+
+<div class="grid">
+<div class="metric">Total Trades<strong id="totalTrades">0</strong></div>
+<div class="metric">Open Trades<strong id="openTrades">0</strong></div>
+<div class="metric">Wins<strong id="wins">0</strong></div>
+<div class="metric">Losses<strong id="losses">0</strong></div>
+<div class="metric">Win Rate<strong id="winRate">0%</strong></div>
+<div class="metric">Virtual Net P/L<strong id="netPL">$0</strong></div>
+</div>
+
+<div class="section">
+<div class="row">
+<strong>TRADE HISTORY</strong>
+<button id="clearHistory" class="btn-red">CLEAR HISTORY</button>
+</div>
+<div id="journal">
+<div class="empty">No trades recorded yet.</div>
+</div>
 </div>
 </div>
 
 <footer>
-ISRAFIL AI FOREX BOT V4<br>
+ISRAFIL AI FOREX BOT V5<br>
 Market data: Biquote API<br>
+Trade Journal: Browser Local Storage<br>
+Virtual results are manually recorded and are not broker-confirmed.<br>
 Confluence score is a technical setup score, not a probability of profit.<br>
 Educational analysis only. No real orders.
 </footer>
@@ -79,12 +123,56 @@ Educational analysis only. No real orders.
 
 const BASE="https://biquote.io/api";
 const SYMBOLS=["EURUSD","GBPUSD","XAUUSD"];
-const TIMEFRAMES=["15m","1h","4h"];
+const STORAGE_KEY="israfil_forex_v5_journal";
+const SIGNAL_KEY="israfil_forex_v5_last_signals";
+const VIRTUAL_START=100000;
+const RISK=250;
+const REWARD=500;
+const DUPLICATE_COOLDOWN=4*60*60*1000;
 
 const statusEl=document.getElementById("status");
 const marketsEl=document.getElementById("markets");
 const analysisEl=document.getElementById("analysis");
 const updatedEl=document.getElementById("updated");
+
+let journal=loadJournal();
+let lastSignals=loadLastSignals();
+
+function loadJournal(){
+  try{
+    const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+    return Array.isArray(data)?data:[];
+  }catch(e){
+    return [];
+  }
+}
+
+function loadLastSignals(){
+  try{
+    const data=JSON.parse(localStorage.getItem(SIGNAL_KEY)||"{}");
+    return data&&typeof data==="object"?data:{};
+  }catch(e){
+    return {};
+  }
+}
+
+function saveJournal(){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(journal));
+    return true;
+  }catch(e){
+    alert("Storage is unavailable. Please check Safari website data settings.");
+    return false;
+  }
+}
+
+function saveLastSignals(){
+  try{
+    localStorage.setItem(SIGNAL_KEY,JSON.stringify(lastSignals));
+  }catch(e){
+    console.error("Signal memory storage error",e);
+  }
+}
 
 function digitsFor(symbol){
   return symbol==="XAUUSD"?2:5;
@@ -133,9 +221,9 @@ function makeCards(){
 
       <div class="section">
         <strong>DEMO TRADE LEVELS</strong>
-        <p class="small entry">Entry: N/A</p>
-        <p class="small sl">Stop Loss: N/A</p>
-        <p class="small tp">Take Profit: N/A</p>
+        <p class="small entry">Demo Entry: N/A</p>
+        <p class="small sl">Demo Stop Loss: N/A</p>
+        <p class="small tp">Demo Take Profit: N/A</p>
       </div>
 
       <div class="metric" style="margin-top:12px">
@@ -183,7 +271,6 @@ async function fetchJSON(url){
 
 function ema(values,period){
   if(values.length<period)return null;
-
   const k=2/(period+1);
   let result=values.slice(0,period)
     .reduce((a,b)=>a+b,0)/period;
@@ -198,7 +285,6 @@ function rsi(values,period=14){
   if(values.length<=period)return null;
 
   let gain=0,loss=0;
-
   for(let i=1;i<=period;i++){
     const change=values[i]-values[i-1];
     if(change>0)gain+=change;
@@ -210,7 +296,6 @@ function rsi(values,period=14){
 
   for(let i=period+1;i<values.length;i++){
     const change=values[i]-values[i-1];
-
     avgGain=(avgGain*(period-1)+Math.max(change,0))/period;
     avgLoss=(avgLoss*(period-1)+Math.max(-change,0))/period;
   }
@@ -221,7 +306,6 @@ function rsi(values,period=14){
 
 function atr(bars,period=14){
   if(bars.length<=period)return null;
-
   const ranges=[];
 
   for(let i=1;i<bars.length;i++){
@@ -241,7 +325,6 @@ function atr(bars,period=14){
   }
 
   if(ranges.length<period)return null;
-
   const recent=ranges.slice(-period);
   return recent.reduce((a,b)=>a+b,0)/recent.length;
 }
@@ -281,18 +364,13 @@ async function getTimeframe(symbol,interval){
   const r=rsi(closes,14);
 
   return {
-    interval,
-    bars,
-    e20,
-    e50,
-    r,
+    interval,bars,e20,e50,r,
     trend:getTrend(e20,e50)
   };
 }
 
 function getLevels(bars,entry,trend){
   const recent=bars.slice(-20);
-
   const support=Math.min(...recent.map(b=>Number(b.low)));
   const resistance=Math.max(...recent.map(b=>Number(b.high)));
   const volatility=atr(bars,14);
@@ -321,8 +399,8 @@ function getLevels(bars,entry,trend){
 
 function getScore(t15,t1,t4){
   const trends=[t15.trend,t1.trend,t4.trend];
-
   let direction="NONE";
+
   if(trends.every(t=>t==="BULLISH"))direction="BUY";
   if(trends.every(t=>t==="BEARISH"))direction="SELL";
 
@@ -381,10 +459,7 @@ async function getMarket(symbol){
     ask:tick.ask,
     spread:tick.spread,
     change:tick.dayDiffPercent,
-    market,
-    age,
-    fresh,
-    marketClosed,
+    market,age,fresh,marketClosed,
     timestamp:tick.timestamp||"Unknown",
     t15,t1,t4,
     score:confluence.score,
@@ -395,6 +470,153 @@ async function getMarket(symbol){
     target:signal==="WAIT"?null:levels.target,
     signal
   };
+}
+
+/* V5 JOURNAL ENGINE */
+
+function recordSignal(symbol,item){
+  if(item.signal!=="BUY"&&item.signal!=="SELL")return;
+
+  const now=Date.now();
+  const previous=lastSignals[symbol];
+
+  if(previous&&
+     previous.direction===item.signal&&
+     now-previous.time<DUPLICATE_COOLDOWN){
+    return;
+  }
+
+  const trade={
+    id:"T"+now.toString(36)+Math.random().toString(36).slice(2,7),
+    symbol,
+    direction:item.signal,
+    entry:Number(item.price),
+    stop:Number(item.stop),
+    target:Number(item.target),
+    risk:RISK,
+    reward:REWARD,
+    score:item.score,
+    status:"OPEN",
+    result:null,
+    pnl:0,
+    createdAt:new Date(now).toISOString(),
+    closedAt:null
+  };
+
+  journal.unshift(trade);
+  journal=journal.slice(0,300);
+
+  lastSignals[symbol]={
+    direction:item.signal,
+    time:now
+  };
+
+  saveJournal();
+  saveLastSignals();
+  renderJournal();
+}
+
+function closeTrade(id,result){
+  const trade=journal.find(t=>t.id===id);
+  if(!trade||trade.status!=="OPEN")return;
+
+  if(!["WIN","LOSS","BE"].includes(result))return;
+
+  const confirmed=confirm(
+    "Mark "+trade.symbol+" "+trade.direction+" as "+result+"?"
+  );
+  if(!confirmed)return;
+
+  trade.status=result;
+  trade.result=result;
+  trade.pnl=result==="WIN"?REWARD:
+    result==="LOSS"?-RISK:0;
+  trade.closedAt=new Date().toISOString();
+
+  saveJournal();
+  renderJournal();
+}
+
+function money(value){
+  const n=Number(value)||0;
+  return (n<0?"-$":"$")+Math.abs(n).toFixed(2);
+}
+
+function renderJournal(){
+  const total=journal.length;
+  const open=journal.filter(t=>t.status==="OPEN").length;
+  const wins=journal.filter(t=>t.status==="WIN").length;
+  const losses=journal.filter(t=>t.status==="LOSS").length;
+  const completed=wins+losses+
+    journal.filter(t=>t.status==="BE").length;
+
+  const net=journal.reduce((sum,t)=>sum+(Number(t.pnl)||0),0);
+  const rate=completed?((wins/completed)*100):0;
+  const balance=VIRTUAL_START+net;
+
+  document.getElementById("journalCount").textContent=total+" TRADES";
+  document.getElementById("totalTrades").textContent=total;
+  document.getElementById("openTrades").textContent=open;
+  document.getElementById("wins").textContent=wins;
+  document.getElementById("losses").textContent=losses;
+  document.getElementById("winRate").textContent=rate.toFixed(1)+"%";
+  document.getElementById("netPL").textContent=money(net);
+  document.getElementById("pnl").textContent=money(net);
+  document.getElementById("balance").textContent=money(balance);
+
+  const pnlEl=document.getElementById("pnl");
+  pnlEl.className=net>0?"green":net<0?"red":"";
+
+  const netEl=document.getElementById("netPL");
+  netEl.className=net>0?"green":net<0?"red":"";
+
+  const area=document.getElementById("journal");
+
+  if(total===0){
+    area.innerHTML='<div class="empty">No trades recorded yet. Waiting for a fresh BUY/SELL signal.</div>';
+    return;
+  }
+
+  area.innerHTML=journal.map(t=>{
+    const color=t.status==="WIN"?"green":
+      t.status==="LOSS"?"red":
+      t.status==="BE"?"yellow":"yellow";
+
+    return `
+      <div class="trade">
+        <div class="row">
+          <strong>${escapeHTML(t.symbol)} • ${escapeHTML(t.direction)}</strong>
+          <strong class="${color}">${escapeHTML(t.status)}</strong>
+        </div>
+        <p>Entry: ${fmt(t.entry,digitsFor(t.symbol))}</p>
+        <p>Stop Loss: ${fmt(t.stop,digitsFor(t.symbol))}</p>
+        <p>Take Profit: ${fmt(t.target,digitsFor(t.symbol))}</p>
+        <p>Setup Score: ${Number(t.score)||0}/100</p>
+        <p>Virtual Risk: $${Number(t.risk)||RISK} | Target: $${Number(t.reward)||REWARD}</p>
+        <p>Result P/L: <strong class="${Number(t.pnl)>0?"green":Number(t.pnl)<0?"red":""}">${money(t.pnl)}</strong></p>
+        <p>Created: ${new Date(t.createdAt).toLocaleString()}</p>
+        ${t.status==="OPEN"?`
+          <div class="trade-actions">
+            <button data-id="${t.id}" data-result="WIN">MARK WIN</button>
+            <button class="btn-red" data-id="${t.id}" data-result="LOSS">MARK LOSS</button>
+            <button class="btn-yellow" data-id="${t.id}" data-result="BE">BREAK EVEN</button>
+          </div>
+        `:""}
+      </div>
+    `;
+  }).join("");
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,function(c){
+    return {
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
+    }[c];
+  });
 }
 
 function setTrendText(element,trend){
@@ -421,24 +643,14 @@ function renderCard(symbol,item){
   setTrendText(card.querySelector(".tf4"),item.t4.trend);
 
   card.querySelector(".rsi").textContent=fmt(item.t15.r,2);
-
-  card.querySelector(".support").textContent=
-    "Support: "+fmt(item.support,digits);
-
-  card.querySelector(".resistance").textContent=
-    "Resistance: "+fmt(item.resistance,digits);
+  card.querySelector(".support").textContent="Support: "+fmt(item.support,digits);
+  card.querySelector(".resistance").textContent="Resistance: "+fmt(item.resistance,digits);
 
   card.querySelector(".entry").textContent=
     "Demo Entry: "+(item.signal==="WAIT"?"N/A":fmt(item.price,digits));
-
-  card.querySelector(".sl").textContent=
-    "Demo Stop Loss: "+fmt(item.stop,digits);
-
-  card.querySelector(".tp").textContent=
-    "Demo Take Profit: "+fmt(item.target,digits);
-
-  card.querySelector(".score").textContent=
-    item.score+"/100";
+  card.querySelector(".sl").textContent="Demo Stop Loss: "+fmt(item.stop,digits);
+  card.querySelector(".tp").textContent="Demo Take Profit: "+fmt(item.target,digits);
+  card.querySelector(".score").textContent=item.score+"/100";
 
   const signal=card.querySelector(".signal");
   signal.textContent="SIGNAL: "+item.signal;
@@ -446,15 +658,11 @@ function renderCard(symbol,item){
     (item.signal==="BUY"?"green":
      item.signal==="SELL"?"red":"yellow");
 
-  card.querySelector(".market").textContent=
-    "Market: "+item.market;
-
+  card.querySelector(".market").textContent="Market: "+item.market;
   card.querySelector(".age").textContent=
     "Quote age: "+(Number.isFinite(item.age)?item.age+"s":"Unknown")+
     " | "+(item.fresh?"Fresh":"Stale");
-
-  card.querySelector(".updated").textContent=
-    "Updated: "+item.timestamp;
+  card.querySelector(".updated").textContent="Updated: "+item.timestamp;
 
   card.querySelector(".error").textContent=
     item.signal==="WAIT"
@@ -464,7 +672,7 @@ function renderCard(symbol,item){
         item.direction==="NONE"?"Timeframe trends do not align":
         "Setup conditions are not complete"
       )
-    : "Technical conditions aligned. Demo analysis only.";
+    : "Technical conditions aligned. Virtual trade recorded if new.";
 }
 
 async function refreshAll(){
@@ -490,6 +698,9 @@ async function refreshAll(){
       if(result.value.fresh&&!result.value.marketClosed){
         freshCount++;
       }
+
+      recordSignal(symbol,result.value);
+
     }else{
       const message=result.reason?.message||"Unknown error";
       errors.push(symbol+": "+message);
@@ -523,22 +734,44 @@ async function refreshAll(){
     (errors.length?errors.join(" | "):
     "Signals require aligned trends and fresh market data.");
 
-  console.log("Forex V4 results:",results);
+  renderJournal();
+  console.log("Forex V5 results:",results);
 }
+
+document.getElementById("journal").addEventListener("click",function(event){
+  const button=event.target.closest("button[data-id]");
+  if(!button)return;
+  closeTrade(button.dataset.id,button.dataset.result);
+});
+
+document.getElementById("clearHistory").addEventListener("click",function(){
+  if(!journal.length)return;
+
+  const confirmed=confirm(
+    "Delete ALL trade history? This cannot be undone."
+  );
+  if(!confirmed)return;
+
+  journal=[];
+  lastSignals={};
+  saveJournal();
+  saveLastSignals();
+  renderJournal();
+});
 
 let refreshTimer=null;
 
 try{
   makeCards();
+  renderJournal();
 
   setStatus("JAVASCRIPT WORKING","green");
-  analysisEl.textContent="Smart AI Signal Engine V4 started.";
+  analysisEl.textContent="Smart AI Signal Engine V5 started.";
 
   document.getElementById("refresh")
     .addEventListener("click",refreshAll);
 
   refreshAll();
-
   refreshTimer=setInterval(refreshAll,60000);
 
 }catch(error){
