@@ -343,6 +343,6 @@ async function refreshAll() {
     market.setAttribute("data-error", errors.join(" | "));
   }
 }
-
+document.getElementById("status").textContent = "JAVASCRIPT WORKING";
 refreshAll();
 setInterval(refreshAll, 60000);
