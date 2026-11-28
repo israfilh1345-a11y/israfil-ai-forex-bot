@@ -1,149 +1,251 @@
 
-
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>ISRAFIL AI FOREX</title>
-
+<title>ISRAFIL AI FOREX V2</title>
 <style>
-
 *{box-sizing:border-box}
-
-body{
-
- margin:0;background:#090f1c;color:#fff;
-
- font-family:Arial,sans-serif;padding:20px
-
-}
-
-header{padding:15px 0}
-
-h1{color:#38d9a9;font-size:24px}
-
-.sub{color:#94a3b8}
-
-.card{
-
- background:#151f30;border:1px solid #26354b;
-
- padding:18px;border-radius:14px;margin:14px 0
-
-}
-
-.pair{font-size:20px;font-weight:bold}
-
-.price{color:#94a3b8;margin-top:10px}
-
-.wait{color:#fbbf24;font-weight:bold}
-
+body{margin:0;padding:18px;background:#080e19;color:#f1f5f9;font-family:Arial}
+header{padding:12px 0 22px}
+h1{color:#38d9a9;font-size:25px;margin:0 0 7px}
+.sub,.muted{color:#94a3b8;font-size:13px}
+.card{background:#151f30;border:1px solid #29384e;padding:17px;border-radius:15px;margin:13px 0}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.price{font-size:25px;font-weight:bold;margin:12px 0}
 .green{color:#38d9a9}
-
-footer{color:#64748b;font-size:12px;margin-top:30px}
-
+.red{color:#fb7185}
+.yellow{color:#fbbf24}
+.pair{font-size:19px;font-weight:bold}
+.small{font-size:12px;color:#94a3b8}
+.signal{font-weight:bold;margin-top:13px;font-size:17px}
+button{background:#1d8e72;color:white;border:0;border-radius:9px;padding:12px 16px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:#0c1524;padding:10px;border-radius:9px}
+.metric strong{display:block;margin-top:6px}
+footer{font-size:11px;color:#64748b;padding:20px 0}
 </style>
-
 </head>
-
 <body>
 
 <header>
-
 <h1>ISRAFIL AI FOREX</h1>
-
-<div class="sub">PERSONAL AI TRADING COMMAND CENTER</div>
-
+<div class="sub">PERSONAL TRADING COMMAND CENTER V2</div>
 </header>
 
 <div class="card">
-
-<h3>BOT STATUS</h3>
-
-<div class="green">SYSTEM ONLINE</div>
-
-<p>Trading Mode: DEMO ONLY</p>
-
-<p>Auto Execution: DISABLED</p>
-
-<p>Live Data: NOT CONNECTED</p>
-
+<div class="row">
+<strong>BOT STATUS</strong>
+<strong class="green" id="status">CONNECTING...</strong>
+</div>
+<p class="small">Mode: DEMO ANALYSIS ONLY</p>
+<p class="small">Auto Trading: DISABLED</p>
+<p class="small" id="updated">Waiting for market data...</p>
+<button onclick="refreshAll()">REFRESH MARKET</button>
 </div>
 
-<h3>MARKET SCANNER</h3>
+<h3>LIVE MARKET SCANNER</h3>
+<div id="markets"></div>
 
 <div class="card">
-
-<div class="pair">EURUSD</div>
-
-<div class="price">Market Data: Awaiting Feed</div>
-
-<div class="wait">SIGNAL: WAIT</div>
-
+<h3>AI TECHNICAL ANALYSIS</h3>
+<p class="small">EMA 20 / EMA 50 / RSI 14</p>
+<p id="analysis">Waiting for candle data...</p>
 </div>
 
 <div class="card">
-
-<div class="pair">GBPUSD</div>
-
-<div class="price">Market Data: Awaiting Feed</div>
-
-<div class="wait">SIGNAL: WAIT</div>
-
-</div>
-
-<div class="card">
-
-<div class="pair">XAUUSD - GOLD</div>
-
-<div class="price">Market Data: Awaiting Feed</div>
-
-<div class="wait">SIGNAL: WAIT</div>
-
-</div>
-
-<div class="card">
-
-<h3>AI ANALYSIS ENGINE</h3>
-
-<p>EMA: Awaiting Market Data</p>
-
-<p>RSI: Awaiting Market Data</p>
-
-<p>Trend: Not Available</p>
-
-<p>Buy/Sell Decision: WAIT</p>
-
-</div>
-
-<div class="card">
-
 <h3>RISK MANAGEMENT</h3>
-
-<p>Virtual Balance: $100,000</p>
-
-<p>Risk Per Trade: 0.5%</p>
-
-<p>Stop Loss: Not Configured</p>
-
-<p>Take Profit: Not Configured</p>
-
+<div class="grid">
+<div class="metric">
+<span class="small">Virtual Balance</span>
+<strong>$100,000</strong>
+</div>
+<div class="metric">
+<span class="small">Risk Per Trade</span>
+<strong>0.5%</strong>
+</div>
+<div class="metric">
+<span class="small">Max Risk</span>
+<strong>$500</strong>
+</div>
+<div class="metric">
+<span class="small">Real Orders</span>
+<strong class="red">OFF</strong>
+</div>
+</div>
 </div>
 
 <footer>
-
-ISRAFIL AI FOREX BOT | VERSION 1.0<br>
-
-DEMO PROJECT - NO REAL TRADES
-
+ISRAFIL AI FOREX BOT V2<br>
+Market data: Biquote API<br>
+Signals are educational, not financial advice.<br>
+No automatic orders are enabled.
 </footer>
 
-</body>
+<script>
+const BASE="https://biquote.io/api";
+const SYMBOLS=["EURUSD","GBPUSD","XAUUSD"];
+const market=document.getElementById("markets");
 
+function fmt(n,d=5){
+ return Number(n).toLocaleString("en-US",{
+  minimumFractionDigits:d,maximumFractionDigits:d
+ });
+}
+
+function ema(values,period){
+ if(values.length<period)return null;
+ const k=2/(period+1);
+ let result=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+ for(let i=period;i<values.length;i++){
+  result=values[i]*k+result*(1-k);
+ }
+ return result;
+}
+
+function rsi(values,period=14){
+ if(values.length<=period)return null;
+ let gains=0,losses=0;
+ for(let i=1;i<=period;i++){
+  const change=values[i]-values[i-1];
+  if(change>0)gains+=change;
+  else losses-=change;
+ }
+ let avgGain=gains/period;
+ let avgLoss=losses/period;
+ for(let i=period+1;i<values.length;i++){
+  const change=values[i]-values[i-1];
+  avgGain=(avgGain*(period-1)+Math.max(change,0))/period;
+  avgLoss=(avgLoss*(period-1)+Math.max(-change,0))/period;
+ }
+ if(avgLoss===0)return 100;
+ return 100-(100/(1+avgGain/avgLoss));
+}
+
+function signal(e20,e50,r){
+ if(e20===null||e50===null||r===null)return "WAIT";
+ if(e20>e50 && r>=50 && r<70)return "BUY";
+ if(e20<e50 && r>30 && r<=50)return "SELL";
+ return "WAIT";
+}
+
+function renderMarket(symbol,tick,tech){
+ const old=document.getElementById("card-"+symbol);
+ if(old)old.remove();
+
+ const price=Number(tick.mid);
+ const age=Number(tick.quoteAgeSeconds);
+ const fresh=tick.stale===false && age<=300;
+ const sig=tech.signal;
+ const color=sig==="BUY"?"green":sig==="SELL"?"red":"yellow";
+ const time=tick.timestamp?
+  new Date(tick.timestamp).toLocaleString():"Unknown";
+
+ const div=document.createElement("div");
+ div.className="card";
+ div.id="card-"+symbol;
+
+ div.innerHTML=`
+ <div class="row">
+  <span class="pair">${symbol}</span>
+  <span class="${fresh?"green":"yellow"}">
+   ${fresh?"FRESH":"STALE / CHECK"}
+  </span>
+ </div>
+ <div class="price">${Number.isFinite(price)?fmt(price,symbol==="XAUUSD"?2:5):"N/A"}</div>
+ <div class="grid">
+  <div class="metric"><span class="small">BID</span><strong>${fmt(tick.bid)}</strong></div>
+  <div class="metric"><span class="small">ASK</span><strong>${fmt(tick.ask)}</strong></div>
+  <div class="metric"><span class="small">SPREAD</span><strong>${fmt(tick.spread,5)}</strong></div>
+  <div class="metric"><span class="small">DAY CHANGE</span><strong>${fmt(tick.dayDiffPercent,2)}%</strong></div>
+ </div>
+ <p class="small">EMA 20: ${tech.e20===null?"N/A":fmt(tech.e20)}</p>
+ <p class="small">EMA 50: ${tech.e50===null?"N/A":fmt(tech.e50)}</p>
+ <p class="small">RSI 14: ${tech.rsi===null?"N/A":fmt(tech.rsi,2)}</p>
+ <div class="signal ${color}">SIGNAL: ${fresh?sig:"WAIT"}</div>
+ <p class="small">Market: ${tick.marketState||"Unknown"} | Quote age: ${age}s</p>
+ <p class="small">Updated: ${time}</p>
+ `;
+ market.appendChild(div);
+}
+
+async function getTech(symbol){
+ try{
+  const res=await fetch(
+   `${BASE}/${symbol}/ohlc?interval=15m&limit=100`
+  );
+  if(!res.ok)throw Error("Candle API "+res.status);
+  const data=await res.json();
+
+  const bars=(data.bars||[])
+   .filter(b=>!b.isOpen)
+   .sort((a,b)=>new Date(a.openTime)-new Date(b.openTime));
+
+  const closes=bars.map(b=>Number(b.close))
+   .filter(Number.isFinite);
+
+  return {
+   e20:ema(closes,20),
+   e50:ema(closes,50),
+   rsi:rsi(closes,14),
+   signal:signal(
+    ema(closes,20),ema(closes,50),rsi(closes,14)
+   )
+  };
+ }catch(e){
+  return {e20:null,e50:null,rsi:null,signal:"WAIT"};
+ }
+}
+
+async function refreshAll(){
+ const status=document.getElementById("status");
+ status.textContent="LOADING...";
+ status.className="yellow";
+
+ try{
+  const params=new URLSearchParams();
+  SYMBOLS.forEach(s=>params.append("symbols",s));
+
+  const response=await fetch(`${BASE}/latest?${params}`);
+  if(!response.ok)throw Error("Quote API "+response.status);
+
+  const data=await response.json();
+  let count=0;
+
+  for(const symbol of SYMBOLS){
+   const tick=data[symbol];
+   if(!tick)continue;
+
+   const tech=await getTech(symbol);
+   renderMarket(symbol,tick,tech);
+   count++;
+  }
+
+  if(count===SYMBOLS.length){
+   status.textContent="CONNECTED";
+   status.className="green";
+  }else{
+   status.textContent="PARTIAL DATA";
+   status.className="yellow";
+  }
+
+  document.getElementById("updated").textContent=
+   "Last checked: "+new Date().toLocaleString();
+
+  document.getElementById("analysis").textContent=
+   "Analysis uses closed 15-minute candles. BUY/SELL signals are rule-based, not AI predictions. Missing or stale data means WAIT.";
+
+ }catch(error){
+  status.textContent="CONNECTION ERROR";
+  status.className="red";
+  document.getElementById("analysis").textContent=
+   "Market data unavailable. Please retry. "+error.message;
+ }
+}
+
+refreshAll();
+setInterval(refreshAll,60000);
+</script>
+</body>
 </html>
