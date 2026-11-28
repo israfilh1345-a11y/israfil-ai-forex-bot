@@ -143,17 +143,35 @@ No automatic orders are enabled.
 const BASE = "https://biquote.io/api";
 const SYMBOLS = ["EURUSD", "GBPUSD", "XAUUSD"];
 
+
 async function fetchJSON(url) {
-  const response = await fetch(url, {
-    cache: "no-store"
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
 
-  if (!response.ok) {
-    throw new Error("HTTP " + response.status);
+  try {
+    const response = await fetch(url, {
+      cache: "no-store",
+      signal: controller.signal
+    });
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    return await response.json();
+
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("API TIMEOUT (10s)");
+    }
+
+    throw new Error(error.message || "FETCH FAILED");
+
+  } finally {
+    clearTimeout(timer);
   }
-
-  return await response.json();
 }
+
 
 async function getMarket(symbol) {
   const [tick, candleData] = await Promise.all([
