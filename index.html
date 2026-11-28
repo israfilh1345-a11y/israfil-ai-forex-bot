@@ -84,168 +84,192 @@ No automatic orders are enabled.
 </footer>
 
 <script>
-const BASE="https://biquote.io/api";
-const SYMBOLS=["EURUSD","GBPUSD","XAUUSD"];
-const market=document.getElementById("markets");
+ 
+const BASE = "https://biquote.io/api";
+const SYMBOLS = ["EURUSD", "GBPUSD", "XAUUSD"];
 
-function fmt(n,d=5){
- return Number(n).toLocaleString("en-US",{
-  minimumFractionDigits:d,maximumFractionDigits:d
- });
+async function fetchJSON(url) {
+  const response = await fetch(url, {
+    cache: "no-store"
+  });
+
+  if (!response.ok) {
+    throw new Error("HTTP " + response.status);
+  }
+
+  return await response.json();
 }
 
-function ema(values,period){
- if(values.length<period)return null;
- const k=2/(period+1);
- let result=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
- for(let i=period;i<values.length;i++){
-  result=values[i]*k+result*(1-k);
- }
- return result;
-}
+async function getMarket(symbol) {
+  const [tick, candleData] = await Promise.all([
+    fetchJSON(`${BASE}/${symbol}`),
+    fetchJSON(`${BASE}/${symbol}/ohlc?interval=15m&limit=100`)
+  ]);
 
-function rsi(values,period=14){
- if(values.length<=period)return null;
- let gains=0,losses=0;
- for(let i=1;i<=period;i++){
-  const change=values[i]-values[i-1];
-  if(change>0)gains+=change;
-  else losses-=change;
- }
- let avgGain=gains/period;
- let avgLoss=losses/period;
- for(let i=period+1;i<values.length;i++){
-  const change=values[i]-values[i-1];
-  avgGain=(avgGain*(period-1)+Math.max(change,0))/period;
-  avgLoss=(avgLoss*(period-1)+Math.max(-change,0))/period;
- }
- if(avgLoss===0)return 100;
- return 100-(100/(1+avgGain/avgLoss));
-}
+  const bars = (candleData.bars || [])
+    .filter(b => !b.isOpen)
+    .sort((a, b) =>
+      new Date(a.openTime) - new Date(b.openTime)
+    );
 
-function signal(e20,e50,r){
- if(e20===null||e50===null||r===null)return "WAIT";
- if(e20>e50 && r>=50 && r<70)return "BUY";
- if(e20<e50 && r>30 && r<=50)return "SELL";
- return "WAIT";
-}
+  const closes = bars.map(b => Number(b.close));
 
-function renderMarket(symbol,tick,tech){
- const old=document.getElementById("card-"+symbol);
- if(old)old.remove();
+  function ema(values, period) {
+    if (values.length < period) return null;
 
- const price=Number(tick.mid);
- const age=Number(tick.quoteAgeSeconds);
- const fresh=tick.stale===false && age<=300;
- const sig=tech.signal;
- const color=sig==="BUY"?"green":sig==="SELL"?"red":"yellow";
- const time=tick.timestamp?
-  new Date(tick.timestamp).toLocaleString():"Unknown";
+    const k = 2 / (period + 1);
+    let result = values
+      .slice(0, period)
+      .reduce((a, b) => a + b, 0) / period;
 
- const div=document.createElement("div");
- div.className="card";
- div.id="card-"+symbol;
+    for (let i = period; i < values.length; i++) {
+      result = values[i] * k + result * (1 - k);
+    }
 
- div.innerHTML=`
- <div class="row">
-  <span class="pair">${symbol}</span>
-  <span class="${fresh?"green":"yellow"}">
-   ${fresh?"FRESH":"STALE / CHECK"}
-  </span>
- </div>
- <div class="price">${Number.isFinite(price)?fmt(price,symbol==="XAUUSD"?2:5):"N/A"}</div>
- <div class="grid">
-  <div class="metric"><span class="small">BID</span><strong>${fmt(tick.bid)}</strong></div>
-  <div class="metric"><span class="small">ASK</span><strong>${fmt(tick.ask)}</strong></div>
-  <div class="metric"><span class="small">SPREAD</span><strong>${fmt(tick.spread,5)}</strong></div>
-  <div class="metric"><span class="small">DAY CHANGE</span><strong>${fmt(tick.dayDiffPercent,2)}%</strong></div>
- </div>
- <p class="small">EMA 20: ${tech.e20===null?"N/A":fmt(tech.e20)}</p>
- <p class="small">EMA 50: ${tech.e50===null?"N/A":fmt(tech.e50)}</p>
- <p class="small">RSI 14: ${tech.rsi===null?"N/A":fmt(tech.rsi,2)}</p>
- <div class="signal ${color}">SIGNAL: ${fresh?sig:"WAIT"}</div>
- <p class="small">Market: ${tick.marketState||"Unknown"} | Quote age: ${age}s</p>
- <p class="small">Updated: ${time}</p>
- `;
- market.appendChild(div);
-}
+    return result;
+  }
 
-async function getTech(symbol){
- try{
-  const res=await fetch(
-   `${BASE}/${symbol}/ohlc?interval=15m&limit=100`
-  );
-  if(!res.ok)throw Error("Candle API "+res.status);
-  const data=await res.json();
+  function rsi(values, period = 14) {
+    if (values.length <= period) return null;
 
-  const bars=(data.bars||[])
-   .filter(b=>!b.isOpen)
-   .sort((a,b)=>new Date(a.openTime)-new Date(b.openTime));
+    let gain = 0;
+    let loss = 0;
 
-  const closes=bars.map(b=>Number(b.close))
-   .filter(Number.isFinite);
+    for (let i = 1; i <= period; i++) {
+      const change = values[i] - values[i - 1];
+      if (change > 0) gain += change;
+      else loss -= change;
+    }
+
+    let avgGain = gain / period;
+    let avgLoss = loss / period;
+
+    for (let i = period + 1; i < values.length; i++) {
+      const change = values[i] - values[i - 1];
+
+      avgGain = (avgGain * (period - 1) +
+        Math.max(change, 0)) / period;
+
+      avgLoss = (avgLoss * (period - 1) +
+        Math.max(-change, 0)) / period;
+    }
+
+    if (avgLoss === 0) return 100;
+
+    return 100 - 100 / (1 + avgGain / avgLoss);
+  }
+
+  const e20 = ema(closes, 20);
+  const e50 = ema(closes, 50);
+  const r = rsi(closes);
+
+  let signal = "WAIT";
+
+  if (e20 !== null && e50 !== null && r !== null) {
+    if (e20 > e50 && r >= 50 && r < 70) {
+      signal = "BUY";
+    } else if (e20 < e50 && r > 30 && r <= 50) {
+      signal = "SELL";
+    }
+  }
+
+  const age = Number(tick.quoteAgeSeconds);
+  const fresh = tick.stale === false && age <= 300;
 
   return {
-   e20:ema(closes,20),
-   e50:ema(closes,50),
-   rsi:rsi(closes,14),
-   signal:signal(
-    ema(closes,20),ema(closes,50),rsi(closes,14)
-   )
+    symbol,
+    price: tick.mid,
+    bid: tick.bid,
+    ask: tick.ask,
+    spread: tick.spread,
+    change: tick.dayDiffPercent,
+    market: tick.marketState,
+    age,
+    fresh,
+    timestamp: tick.timestamp,
+    ema20: e20,
+    ema50: e50,
+    rsi: r,
+    signal: fresh ? signal : "WAIT"
   };
- }catch(e){
-  return {e20:null,e50:null,rsi:null,signal:"WAIT"};
- }
 }
 
-async function refreshAll(){
- const status=document.getElementById("status");
- status.textContent="LOADING...";
- status.className="yellow";
+async function refreshAll() {
+  const status = document.getElementById("status");
+  const market = document.getElementById("markets");
 
- try{
-  const params=new URLSearchParams();
-  SYMBOLS.forEach(s=>params.append("symbols",s));
+  status.textContent = "CONNECTING...";
+  status.className = "yellow";
 
-  const response=await fetch(`${BASE}/latest?${params}`);
-  if(!response.ok)throw Error("Quote API "+response.status);
+  let success = 0;
+  const errors = [];
 
-  const data=await response.json();
-  let count=0;
+  for (const symbol of SYMBOLS) {
+    try {
+      const item = await getMarket(symbol);
 
-  for(const symbol of SYMBOLS){
-   const tick=data[symbol];
-   if(!tick)continue;
+      const card = document.getElementById("card-" + symbol);
+      if (!card) throw new Error("Dashboard card missing");
 
-   const tech=await getTech(symbol);
-   renderMarket(symbol,tick,tech);
-   count++;
+      const number = (v, digits = 5) =>
+        v == null || !Number.isFinite(Number(v))
+          ? "N/A"
+          : Number(v).toFixed(digits);
+
+      card.querySelector(".price").textContent =
+        number(item.price, symbol === "XAUUSD" ? 2 : 5);
+
+      const metrics = card.querySelectorAll(".metric strong");
+      metrics[0].textContent = number(item.bid);
+      metrics[1].textContent = number(item.ask);
+      metrics[2].textContent = number(item.spread);
+      metrics[3].textContent = number(item.change, 2) + "%";
+
+      const small = card.querySelectorAll("p.small");
+      small[0].textContent = "EMA 20: " + number(item.ema20);
+      small[1].textContent = "EMA 50: " + number(item.ema50);
+      small[2].textContent = "RSI 14: " + number(item.rsi, 2);
+
+      const signal = card.querySelector(".signal");
+      signal.textContent = "SIGNAL: " + item.signal;
+      signal.className = "signal " +
+        (item.signal === "BUY" ? "green" :
+        item.signal === "SELL" ? "red" : "yellow");
+
+      small[3].textContent =
+        "Market: " + item.market +
+        " | Quote age: " + item.age + "s";
+
+      small[4].textContent =
+        "Updated: " + item.timestamp;
+
+      success++;
+
+    } catch (error) {
+      errors.push(symbol + ": " + error.message);
+      console.error(symbol, error);
+    }
   }
 
-  if(count===SYMBOLS.length){
-   status.textContent="CONNECTED";
-   status.className="green";
-  }else{
-   status.textContent="PARTIAL DATA";
-   status.className="yellow";
+  status.textContent =
+    success === 3 ? "CONNECTED" :
+    success > 0 ? "PARTIAL DATA" : "CONNECTION ERROR";
+
+  status.className = success === 3 ? "green" :
+    success > 0 ? "yellow" : "red";
+
+  document.getElementById("updated").textContent =
+    "Last checked: " + new Date().toLocaleString();
+
+  document.getElementById("analysis").textContent =
+    success + "/3 symbols connected. " +
+    (errors.length ? errors.join(" | ") :
+      "Technical analysis updated.");
+
+  if (success === 0) {
+    market.setAttribute("data-error", errors.join(" | "));
   }
-
-  document.getElementById("updated").textContent=
-   "Last checked: "+new Date().toLocaleString();
-
-  document.getElementById("analysis").textContent=
-   "Analysis uses closed 15-minute candles. BUY/SELL signals are rule-based, not AI predictions. Missing or stale data means WAIT.";
-
- }catch(error){
-  status.textContent="CONNECTION ERROR";
-  status.className="red";
-  document.getElementById("analysis").textContent=
-   "Market data unavailable. Please retry. "+error.message;
- }
 }
 
 refreshAll();
-setInterval(refreshAll,60000);
-</script>
-</body>
-</html>
+setInterval(refreshAll, 60000);
