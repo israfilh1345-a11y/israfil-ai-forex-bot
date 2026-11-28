@@ -4,22 +4,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ISRAFIL AI FOREX V3</title>
+<title>ISRAFIL AI FOREX V4</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:16px;background:#080e19;color:#f1f5f9;font-family:Arial}
 h1{color:#38d9a9;font-size:25px}
+h3{margin-top:8px}
 .sub,.small{color:#94a3b8;font-size:13px}
 .card{background:#151f30;border:1px solid #29384e;padding:16px;border-radius:14px;margin:13px 0}
 .row{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .price{font-size:25px;font-weight:bold;margin:12px 0}
 .pair{font-size:19px;font-weight:bold}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.metric{background:#0c1524;padding:10px;border-radius:9px;font-size:13px}
-.metric strong{display:block;margin-top:6px}
-.signal{font-weight:bold;margin-top:14px;font-size:17px}
-.green{color:#38d9a9}.red{color:#fb7185}.yellow{color:#fbbf24}
+.metric{background:#0c1524;padding:10px;border-radius:9px;font-size:13px;overflow-wrap:anywhere}
+.metric strong{display:block;margin-top:6px;font-size:15px}
+.signal{font-weight:bold;margin-top:14px;font-size:18px}
+.green{color:#38d9a9}
+.red{color:#fb7185}
+.yellow{color:#fbbf24}
 button{background:#1d8e72;color:white;border:0;border-radius:9px;padding:13px 17px;font-size:14px}
+.section{border-top:1px solid #29384e;margin-top:14px;padding-top:12px}
 footer{font-size:11px;color:#64748b;padding:20px 0}
 </style>
 </head>
@@ -27,27 +31,28 @@ footer{font-size:11px;color:#64748b;padding:20px 0}
 
 <header>
 <h1>ISRAFIL AI FOREX</h1>
-<div class="sub">PERSONAL TRADING COMMAND CENTER V3</div>
+<div class="sub">PERSONAL TRADING COMMAND CENTER V4</div>
 </header>
 
 <div class="card">
 <div class="row">
 <strong>BOT STATUS</strong>
-<strong id="status" class="yellow">JAVASCRIPT NOT STARTED</strong>
+<strong id="status" class="yellow">STARTING...</strong>
 </div>
 <p class="small">Mode: DEMO ANALYSIS ONLY</p>
 <p class="small">Auto Trading: DISABLED</p>
+<p class="small">Real Orders: OFF</p>
 <p class="small" id="updated">Waiting...</p>
 <button id="refresh">REFRESH MARKET</button>
 </div>
 
-<h3>LIVE MARKET SCANNER</h3>
+<h3>MULTI-TIMEFRAME MARKET SCANNER</h3>
 <div id="markets"></div>
 
 <div class="card">
-<h3>AI TECHNICAL ANALYSIS</h3>
-<p class="small">EMA 20 / EMA 50 / RSI 14</p>
-<div id="analysis">Waiting for JavaScript...</div>
+<h3>SMART AI ANALYSIS</h3>
+<p class="small">15M + 1H + 4H Trend Confluence</p>
+<div id="analysis">Waiting for market data...</div>
 </div>
 
 <div class="card">
@@ -55,70 +60,116 @@ footer{font-size:11px;color:#64748b;padding:20px 0}
 <div class="grid">
 <div class="metric">Virtual Balance<strong>$100,000</strong></div>
 <div class="metric">Risk Per Trade<strong>0.5%</strong></div>
-<div class="metric">Max Risk<strong>$500</strong></div>
+<div class="metric">Maximum Virtual Risk<strong>$500</strong></div>
+<div class="metric">Risk / Reward<strong>1 : 2</strong></div>
 <div class="metric">Real Orders<strong class="red">OFF</strong></div>
+<div class="metric">Auto Trading<strong class="red">DISABLED</strong></div>
 </div>
 </div>
 
 <footer>
-ISRAFIL AI FOREX BOT V3<br>
+ISRAFIL AI FOREX BOT V4<br>
 Market data: Biquote API<br>
+Confluence score is a technical setup score, not a probability of profit.<br>
 Educational analysis only. No real orders.
 </footer>
 
 <script>
 "use strict";
 
-const BASE = "https://biquote.io/api";
-const SYMBOLS = ["EURUSD","GBPUSD","XAUUSD"];
+const BASE="https://biquote.io/api";
+const SYMBOLS=["EURUSD","GBPUSD","XAUUSD"];
+const TIMEFRAMES=["15m","1h","4h"];
 
-const statusEl = document.getElementById("status");
-const marketsEl = document.getElementById("markets");
-const analysisEl = document.getElementById("analysis");
-const updatedEl = document.getElementById("updated");
+const statusEl=document.getElementById("status");
+const marketsEl=document.getElementById("markets");
+const analysisEl=document.getElementById("analysis");
+const updatedEl=document.getElementById("updated");
+
+function digitsFor(symbol){
+  return symbol==="XAUUSD"?2:5;
+}
+
+function fmt(value,digits=5){
+  if(value===null||value===undefined||!Number.isFinite(Number(value))){
+    return "N/A";
+  }
+  return Number(value).toFixed(digits);
+}
+
+function setStatus(message,color){
+  statusEl.textContent=message;
+  statusEl.className=color;
+}
 
 function makeCards(){
-  marketsEl.innerHTML = SYMBOLS.map(symbol => `
+  marketsEl.innerHTML=SYMBOLS.map(symbol=>`
     <div class="card" id="card-${symbol}">
       <div class="pair">${symbol}</div>
       <div class="price">N/A</div>
+
       <div class="grid">
         <div class="metric">Bid<strong>N/A</strong></div>
         <div class="metric">Ask<strong>N/A</strong></div>
         <div class="metric">Spread<strong>N/A</strong></div>
-        <div class="metric">Change<strong>N/A</strong></div>
+        <div class="metric">Daily Change<strong>N/A</strong></div>
       </div>
-      <p class="small">EMA 20: N/A</p>
-      <p class="small">EMA 50: N/A</p>
-      <p class="small">RSI 14: N/A</p>
-      <p class="small">Market: Waiting</p>
-      <p class="small">Updated: Waiting</p>
+
+      <div class="section">
+        <strong>MULTI-TIMEFRAME TRENDS</strong>
+        <div class="grid" style="margin-top:10px">
+          <div class="metric">15 MIN<strong class="tf15">N/A</strong></div>
+          <div class="metric">1 HOUR<strong class="tf1">N/A</strong></div>
+          <div class="metric">4 HOUR<strong class="tf4">N/A</strong></div>
+          <div class="metric">RSI 15M<strong class="rsi">N/A</strong></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <strong>SUPPORT & RESISTANCE</strong>
+        <p class="small support">Support: N/A</p>
+        <p class="small resistance">Resistance: N/A</p>
+      </div>
+
+      <div class="section">
+        <strong>DEMO TRADE LEVELS</strong>
+        <p class="small entry">Entry: N/A</p>
+        <p class="small sl">Stop Loss: N/A</p>
+        <p class="small tp">Take Profit: N/A</p>
+      </div>
+
+      <div class="metric" style="margin-top:12px">
+        SETUP CONFLUENCE SCORE
+        <strong class="score">N/A</strong>
+      </div>
+
       <div class="signal yellow">SIGNAL: WAIT</div>
-      <p class="small error">No data yet</p>
+      <p class="small market">Market: Waiting</p>
+      <p class="small age">Quote age: N/A</p>
+      <p class="small updated">Updated: N/A</p>
+      <p class="small error">Waiting for data...</p>
     </div>
   `).join("");
 }
 
-function setStatus(message, color){
-  statusEl.textContent = message;
-  statusEl.className = color;
-}
-
 async function fetchJSON(url){
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),12000);
 
   try{
-    const response = await fetch(url,{
+    const response=await fetch(url,{
       cache:"no-store",
       signal:controller.signal
     });
 
-    if(!response.ok) throw new Error("HTTP "+response.status);
+    if(!response.ok){
+      throw new Error("HTTP "+response.status);
+    }
 
     return await response.json();
+
   }catch(error){
-    if(error.name === "AbortError"){
+    if(error.name==="AbortError"){
       throw new Error("API TIMEOUT 12s");
     }
     if(error instanceof TypeError){
@@ -130,25 +181,27 @@ async function fetchJSON(url){
   }
 }
 
-function ema(values, period){
-  if(values.length < period) return null;
-  const k = 2/(period+1);
-  let result = values.slice(0,period)
+function ema(values,period){
+  if(values.length<period)return null;
+
+  const k=2/(period+1);
+  let result=values.slice(0,period)
     .reduce((a,b)=>a+b,0)/period;
 
   for(let i=period;i<values.length;i++){
-    result = values[i]*k + result*(1-k);
+    result=values[i]*k+result*(1-k);
   }
   return result;
 }
 
-function rsi(values, period=14){
-  if(values.length <= period) return null;
-  let gain=0, loss=0;
+function rsi(values,period=14){
+  if(values.length<=period)return null;
+
+  let gain=0,loss=0;
 
   for(let i=1;i<=period;i++){
     const change=values[i]-values[i-1];
-    if(change>0) gain+=change;
+    if(change>0)gain+=change;
     else loss-=change;
   }
 
@@ -157,49 +210,169 @@ function rsi(values, period=14){
 
   for(let i=period+1;i<values.length;i++){
     const change=values[i]-values[i-1];
+
     avgGain=(avgGain*(period-1)+Math.max(change,0))/period;
     avgLoss=(avgLoss*(period-1)+Math.max(-change,0))/period;
   }
 
-  if(avgLoss===0) return 100;
+  if(avgLoss===0)return 100;
   return 100-100/(1+avgGain/avgLoss);
 }
 
-function fmt(value,digits=5){
-  if(value===null || value===undefined || !Number.isFinite(Number(value))){
-    return "N/A";
+function atr(bars,period=14){
+  if(bars.length<=period)return null;
+
+  const ranges=[];
+
+  for(let i=1;i<bars.length;i++){
+    const high=Number(bars[i].high);
+    const low=Number(bars[i].low);
+    const previousClose=Number(bars[i-1].close);
+
+    if(!Number.isFinite(high)||
+       !Number.isFinite(low)||
+       !Number.isFinite(previousClose))continue;
+
+    ranges.push(Math.max(
+      high-low,
+      Math.abs(high-previousClose),
+      Math.abs(low-previousClose)
+    ));
   }
-  return Number(value).toFixed(digits);
+
+  if(ranges.length<period)return null;
+
+  const recent=ranges.slice(-period);
+  return recent.reduce((a,b)=>a+b,0)/recent.length;
+}
+
+function getTrend(e20,e50){
+  if(e20===null||e50===null)return "UNKNOWN";
+  if(e20>e50)return "BULLISH";
+  if(e20<e50)return "BEARISH";
+  return "SIDEWAYS";
+}
+
+async function getTimeframe(symbol,interval){
+  const data=await fetchJSON(
+    `${BASE}/${symbol}/ohlc?interval=${interval}&limit=100`
+  );
+
+  if(!Array.isArray(data.bars)){
+    throw new Error(interval+" CANDLE FORMAT ERROR");
+  }
+
+  const bars=data.bars
+    .filter(b=>
+      b.isOpen!==true &&
+      Number.isFinite(Number(b.close)) &&
+      Number.isFinite(Number(b.high)) &&
+      Number.isFinite(Number(b.low))
+    )
+    .sort((a,b)=>new Date(a.openTime)-new Date(b.openTime));
+
+  if(bars.length<50){
+    throw new Error(interval+" NEEDS 50 CLOSED CANDLES");
+  }
+
+  const closes=bars.map(b=>Number(b.close));
+  const e20=ema(closes,20);
+  const e50=ema(closes,50);
+  const r=rsi(closes,14);
+
+  return {
+    interval,
+    bars,
+    e20,
+    e50,
+    r,
+    trend:getTrend(e20,e50)
+  };
+}
+
+function getLevels(bars,entry,trend){
+  const recent=bars.slice(-20);
+
+  const support=Math.min(...recent.map(b=>Number(b.low)));
+  const resistance=Math.max(...recent.map(b=>Number(b.high)));
+  const volatility=atr(bars,14);
+
+  let stop=null;
+  let target=null;
+
+  if(volatility!==null&&volatility>0){
+    const buffer=volatility*0.15;
+
+    if(trend==="BULLISH"){
+      stop=Math.min(support-buffer,entry-volatility*0.8);
+      const risk=entry-stop;
+      if(risk>0)target=entry+(risk*2);
+    }
+
+    if(trend==="BEARISH"){
+      stop=Math.max(resistance+buffer,entry+volatility*0.8);
+      const risk=stop-entry;
+      if(risk>0)target=entry-(risk*2);
+    }
+  }
+
+  return {support,resistance,stop,target,volatility};
+}
+
+function getScore(t15,t1,t4){
+  const trends=[t15.trend,t1.trend,t4.trend];
+
+  let direction="NONE";
+  if(trends.every(t=>t==="BULLISH"))direction="BUY";
+  if(trends.every(t=>t==="BEARISH"))direction="SELL";
+
+  if(direction==="NONE"){
+    return {direction,score:0};
+  }
+
+  let score=90;
+  const r=t15.r;
+
+  if(direction==="BUY"&&r>=50&&r<70)score+=10;
+  else if(direction==="SELL"&&r>30&&r<=50)score+=10;
+
+  return {direction,score};
 }
 
 async function getMarket(symbol){
-  const [tick,candleData] = await Promise.all([
+  const [tick,t15,t1,t4]=await Promise.all([
     fetchJSON(`${BASE}/${symbol}`),
-    fetchJSON(`${BASE}/${symbol}/ohlc?interval=15m&limit=100`)
+    getTimeframe(symbol,"15m"),
+    getTimeframe(symbol,"1h"),
+    getTimeframe(symbol,"4h")
   ]);
 
-  if(!Array.isArray(candleData.bars)){
-    throw new Error("CANDLE DATA FORMAT ERROR");
-  }
-
-  const bars=candleData.bars
-    .filter(b=>!b.isOpen && Number.isFinite(Number(b.close)))
-    .sort((a,b)=>new Date(a.openTime)-new Date(b.openTime));
-
-  const closes=bars.map(b=>Number(b.close));
-
-  const e20=ema(closes,20);
-  const e50=ema(closes,50);
-  const r=rsi(closes);
-
   const age=Number(tick.quoteAgeSeconds);
-  const fresh=tick.stale===false && Number.isFinite(age) && age<=300;
+  const fresh=tick.stale===false&&
+    Number.isFinite(age)&&age<=300;
+
+  const market=String(tick.marketState||"Unknown");
+  const marketClosed=market.toLowerCase().includes("closed");
+
+  const entry=Number(tick.mid);
+  const validEntry=Number.isFinite(entry)&&entry>0;
+
+  const confluence=getScore(t15,t1,t4);
+  const levels=validEntry
+    ?getLevels(t15.bars,entry,confluence.direction)
+    :{support:null,resistance:null,stop:null,target:null};
 
   let signal="WAIT";
 
-  if(fresh && e20!==null && e50!==null && r!==null){
-    if(e20>e50 && r>=50 && r<70) signal="BUY";
-    else if(e20<e50 && r>30 && r<=50) signal="SELL";
+  if(
+    fresh &&
+    !marketClosed &&
+    validEntry &&
+    confluence.score>=90 &&
+    levels.stop!==null &&
+    levels.target!==null
+  ){
+    signal=confluence.direction;
   }
 
   return {
@@ -208,17 +381,32 @@ async function getMarket(symbol){
     ask:tick.ask,
     spread:tick.spread,
     change:tick.dayDiffPercent,
-    market:tick.marketState || "Unknown",
+    market,
     age,
     fresh,
-    timestamp:tick.timestamp || "Unknown",
-    e20,e50,r,signal
+    marketClosed,
+    timestamp:tick.timestamp||"Unknown",
+    t15,t1,t4,
+    score:confluence.score,
+    direction:confluence.direction,
+    support:levels.support,
+    resistance:levels.resistance,
+    stop:signal==="WAIT"?null:levels.stop,
+    target:signal==="WAIT"?null:levels.target,
+    signal
   };
+}
+
+function setTrendText(element,trend){
+  element.textContent=trend;
+  element.className=
+    trend==="BULLISH"?"green":
+    trend==="BEARISH"?"red":"yellow";
 }
 
 function renderCard(symbol,item){
   const card=document.getElementById("card-"+symbol);
-  const digits=symbol==="XAUUSD"?2:5;
+  const digits=digitsFor(symbol);
 
   card.querySelector(".price").textContent=fmt(item.price,digits);
 
@@ -228,28 +416,64 @@ function renderCard(symbol,item){
   metrics[2].textContent=fmt(item.spread,digits);
   metrics[3].textContent=fmt(item.change,2)+"%";
 
-  const small=card.querySelectorAll("p.small");
-  small[0].textContent="EMA 20: "+fmt(item.e20);
-  small[1].textContent="EMA 50: "+fmt(item.e50);
-  small[2].textContent="RSI 14: "+fmt(item.r,2);
-  small[3].textContent="Market: "+item.market+
-    " | Quote age: "+(Number.isFinite(item.age)?item.age+"s":"Unknown");
-  small[4].textContent="Updated: "+item.timestamp;
-  small[5].textContent=item.fresh?"Fresh quote":"Stale quote: signal disabled";
+  setTrendText(card.querySelector(".tf15"),item.t15.trend);
+  setTrendText(card.querySelector(".tf1"),item.t1.trend);
+  setTrendText(card.querySelector(".tf4"),item.t4.trend);
+
+  card.querySelector(".rsi").textContent=fmt(item.t15.r,2);
+
+  card.querySelector(".support").textContent=
+    "Support: "+fmt(item.support,digits);
+
+  card.querySelector(".resistance").textContent=
+    "Resistance: "+fmt(item.resistance,digits);
+
+  card.querySelector(".entry").textContent=
+    "Demo Entry: "+(item.signal==="WAIT"?"N/A":fmt(item.price,digits));
+
+  card.querySelector(".sl").textContent=
+    "Demo Stop Loss: "+fmt(item.stop,digits);
+
+  card.querySelector(".tp").textContent=
+    "Demo Take Profit: "+fmt(item.target,digits);
+
+  card.querySelector(".score").textContent=
+    item.score+"/100";
 
   const signal=card.querySelector(".signal");
   signal.textContent="SIGNAL: "+item.signal;
   signal.className="signal "+
     (item.signal==="BUY"?"green":
      item.signal==="SELL"?"red":"yellow");
+
+  card.querySelector(".market").textContent=
+    "Market: "+item.market;
+
+  card.querySelector(".age").textContent=
+    "Quote age: "+(Number.isFinite(item.age)?item.age+"s":"Unknown")+
+    " | "+(item.fresh?"Fresh":"Stale");
+
+  card.querySelector(".updated").textContent=
+    "Updated: "+item.timestamp;
+
+  card.querySelector(".error").textContent=
+    item.signal==="WAIT"
+    ? "WAIT: "+(
+        !item.fresh?"Quote is stale":
+        item.marketClosed?"Market is closed":
+        item.direction==="NONE"?"Timeframe trends do not align":
+        "Setup conditions are not complete"
+      )
+    : "Technical conditions aligned. Demo analysis only.";
 }
 
 async function refreshAll(){
   setStatus("CHECKING API...","yellow");
-  analysisEl.textContent="Connecting to market data...";
+  analysisEl.textContent="Loading 15M, 1H and 4H data...";
   updatedEl.textContent="Checking: "+new Date().toLocaleTimeString();
 
   let success=0;
+  let freshCount=0;
   const errors=[];
 
   const results=await Promise.allSettled(
@@ -262,44 +486,66 @@ async function refreshAll(){
     if(result.status==="fulfilled"){
       renderCard(symbol,result.value);
       success++;
+
+      if(result.value.fresh&&!result.value.marketClosed){
+        freshCount++;
+      }
     }else{
-      const message=result.reason?.message || "Unknown error";
+      const message=result.reason?.message||"Unknown error";
       errors.push(symbol+": "+message);
 
       const card=document.getElementById("card-"+symbol);
-      card.querySelector(".error").textContent="ERROR: "+message;
       card.querySelector(".signal").textContent="SIGNAL: WAIT";
+      card.querySelector(".signal").className="signal yellow";
+      card.querySelector(".error").textContent="ERROR: "+message;
+      card.querySelector(".entry").textContent="Demo Entry: N/A";
+      card.querySelector(".sl").textContent="Demo Stop Loss: N/A";
+      card.querySelector(".tp").textContent="Demo Take Profit: N/A";
+      card.querySelector(".score").textContent="N/A";
     }
   });
 
-  if(success===3) setStatus("CONNECTED","green");
-  else if(success>0) setStatus("PARTIAL DATA","yellow");
-  else setStatus("CONNECTION ERROR","red");
+  if(success===3&&freshCount===3){
+    setStatus("CONNECTED • FRESH DATA","green");
+  }else if(success===3){
+    setStatus("API CONNECTED • MARKET STALE/CLOSED","yellow");
+  }else if(success>0){
+    setStatus("PARTIAL DATA","yellow");
+  }else{
+    setStatus("CONNECTION ERROR","red");
+  }
 
   updatedEl.textContent="Last checked: "+new Date().toLocaleString();
 
-  analysisEl.textContent=success+"/3 symbols received data. "+
+  analysisEl.textContent=
+    success+"/3 symbols loaded. "+
+    freshCount+"/3 have fresh quotes with market not closed. "+
     (errors.length?errors.join(" | "):
-    "Data received. Signals remain WAIT if quotes are stale.");
+    "Signals require aligned trends and fresh market data.");
 
-  console.log("Forex dashboard results:",results);
+  console.log("Forex V4 results:",results);
 }
+
+let refreshTimer=null;
 
 try{
   makeCards();
+
   setStatus("JAVASCRIPT WORKING","green");
-  analysisEl.textContent="JavaScript started successfully.";
+  analysisEl.textContent="Smart AI Signal Engine V4 started.";
+
   document.getElementById("refresh")
     .addEventListener("click",refreshAll);
 
   refreshAll();
-  setInterval(refreshAll,60000);
+
+  refreshTimer=setInterval(refreshAll,60000);
+
 }catch(error){
   setStatus("JAVASCRIPT ERROR","red");
   analysisEl.textContent=error.message;
   console.error(error);
 }
 </script>
-
 </body>
 </html>
