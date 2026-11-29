@@ -1,784 +1,195 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ISRAFIL AI FOREX V5</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ISRAFIL AI FOREX V6</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:16px;background:#080e19;color:#f1f5f9;font-family:Arial}
-h1{color:#38d9a9;font-size:25px}
-h3{margin-top:8px}
-.sub,.small{color:#94a3b8;font-size:13px}
+*{box-sizing:border-box}body{margin:0;padding:16px;background:#080e19;color:#f1f5f9;font-family:Arial}
+h1{color:#38d9a9;font-size:25px}h3{margin-top:8px}.sub,.small{color:#94a3b8;font-size:13px}
 .card{background:#151f30;border:1px solid #29384e;padding:16px;border-radius:14px;margin:13px 0}
 .row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
-.price{font-size:25px;font-weight:bold;margin:12px 0}
-.pair{font-size:19px;font-weight:bold}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.metric{background:#0c1524;padding:10px;border-radius:9px;font-size:13px;overflow-wrap:anywhere}
-.metric strong{display:block;margin-top:6px;font-size:15px}
-.signal{font-weight:bold;margin-top:14px;font-size:18px}
-.green{color:#38d9a9}
-.red{color:#fb7185}
-.yellow{color:#fbbf24}
-button{background:#1d8e72;color:white;border:0;border-radius:9px;padding:12px 14px;font-size:13px;cursor:pointer}
-button:disabled{opacity:.45}
-.btn-red{background:#9f3349}
-.btn-blue{background:#315d9c}
-.btn-yellow{background:#986e1c}
-.section{border-top:1px solid #29384e;margin-top:14px;padding-top:12px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.tabs button{background:#26364d}
-.tabs button.active{background:#1d8e72}
+.price{font-size:25px;font-weight:bold;margin:12px 0}.pair{font-size:19px;font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.metric{background:#0c1524;padding:10px;border-radius:9px;font-size:13px;overflow-wrap:anywhere}
+.metric strong{display:block;margin-top:6px;font-size:15px}.signal{font-weight:bold;margin-top:14px;font-size:18px}
+.green{color:#38d9a9}.red{color:#fb7185}.yellow{color:#fbbf24}
+button{background:#1d8e72;color:white;border:0;border-radius:9px;padding:12px 14px;font-size:13px}
+.btn-red{background:#9f3349}.btn-yellow{background:#986e1c}.section{border-top:1px solid #29384e;margin-top:14px;padding-top:12px}
 .trade{background:#0c1524;border:1px solid #29384e;border-radius:10px;padding:12px;margin:10px 0}
-.trade p{margin:7px 0;font-size:13px;color:#cbd5e1}
-.trade-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
-.trade-actions button{padding:9px 11px}
-input{width:100%;background:#0c1524;color:white;border:1px solid #334155;padding:11px;border-radius:8px}
-.empty{color:#94a3b8;text-align:center;padding:20px;font-size:13px}
+.trade p{margin:7px 0;font-size:13px;color:#cbd5e1}.trade-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.trade-actions button{padding:9px 11px}.empty{color:#94a3b8;text-align:center;padding:20px;font-size:13px}
 footer{font-size:11px;color:#64748b;padding:20px 0;line-height:1.6}
-.hidden{display:none}
 </style>
 </head>
 <body>
-
-<header>
-<h1>ISRAFIL AI FOREX</h1>
-<div class="sub">PERSONAL TRADING COMMAND CENTER V5</div>
-</header>
-
+<header><h1>ISRAFIL AI FOREX</h1><div class="sub">PERSONAL TRADING COMMAND CENTER V6</div></header>
 <div class="card">
-<div class="row">
-<strong>BOT STATUS</strong>
-<strong id="status" class="yellow">STARTING...</strong>
+<div class="row"><strong>BOT STATUS</strong><strong id="status" class="yellow">STARTING...</strong></div>
+<p class="small">Mode: DEMO ANALYSIS ONLY</p><p class="small">Auto Trading: DISABLED</p><p class="small">Real Orders: OFF</p>
+<p class="small" id="updated">Waiting...</p><button id="refresh">REFRESH MARKET</button>
 </div>
-<p class="small">Mode: DEMO ANALYSIS ONLY</p>
-<p class="small">Auto Trading: DISABLED</p>
-<p class="small">Real Orders: OFF</p>
-<p class="small" id="updated">Waiting...</p>
-<button id="refresh">REFRESH MARKET</button>
-</div>
-
-<h3>MULTI-TIMEFRAME MARKET SCANNER</h3>
-<div id="markets"></div>
-
-<div class="card">
-<h3>SMART AI ANALYSIS</h3>
-<p class="small">15M + 1H + 4H Trend Confluence</p>
-<div id="analysis">Waiting for market data...</div>
-</div>
-
-<div class="card">
-<h3>RISK MANAGEMENT</h3>
-<div class="grid">
-<div class="metric">Virtual Balance<strong id="balance">$100,000</strong></div>
+<h3>MULTI-TIMEFRAME MARKET SCANNER</h3><div id="markets"></div>
+<div class="card"><h3>SMART AI ANALYSIS V6</h3><p class="small">Strict 15M + 1H + 4H confirmation • Fresh quotes • Closed candles • Spread filter</p><div id="analysis">Waiting...</div></div>
+<div class="card"><h3>RISK MANAGEMENT</h3><div class="grid">
+<div class="metric">Virtual Balance<strong id="balance">$100,000.00</strong></div>
 <div class="metric">Risk Per Trade<strong>$250 (0.25%)</strong></div>
 <div class="metric">Maximum Virtual Risk<strong>$250</strong></div>
 <div class="metric">Reward Target<strong>$500 (1:2)</strong></div>
 <div class="metric">Real Orders<strong class="red">OFF</strong></div>
-<div class="metric">Auto Trading<strong class="red">DISABLED</strong></div>
-</div>
-<p class="small">Virtual P/L: <strong id="pnl">$0.00</strong></p>
-</div>
-
-<div class="card">
-<div class="row">
-<h3>AI TRADE JOURNAL V5</h3>
-<strong id="journalCount" class="green">0 TRADES</strong>
-</div>
-<p class="small">Fresh BUY/SELL signals are recorded here as virtual trades. No real orders are sent.</p>
-
+<div class="metric">Auto Trading<strong class="red">DISABLED</strong></div></div>
+<p class="small">Virtual P/L: <strong id="pnl">$0.00</strong></p></div>
+<div class="card"><div class="row"><h3>AI TRADE JOURNAL V5/V6</h3><strong id="journalCount" class="green">0 TRADES</strong></div>
+<p class="small">Only qualifying fresh BUY/SELL analysis is recorded as a virtual idea. No real orders are sent.</p>
 <div class="grid">
-<div class="metric">Total Trades<strong id="totalTrades">0</strong></div>
-<div class="metric">Open Trades<strong id="openTrades">0</strong></div>
-<div class="metric">Wins<strong id="wins">0</strong></div>
-<div class="metric">Losses<strong id="losses">0</strong></div>
-<div class="metric">Win Rate<strong id="winRate">0%</strong></div>
-<div class="metric">Virtual Net P/L<strong id="netPL">$0</strong></div>
-</div>
-
-<div class="section">
-<div class="row">
-<strong>TRADE HISTORY</strong>
-<button id="clearHistory" class="btn-red">CLEAR HISTORY</button>
-</div>
-<div id="journal">
-<div class="empty">No trades recorded yet.</div>
-</div>
-</div>
-</div>
-
-<footer>
-ISRAFIL AI FOREX BOT V5<br>
-Market data: Biquote API<br>
-Trade Journal: Browser Local Storage<br>
-Virtual results are manually recorded and are not broker-confirmed.<br>
-Confluence score is a technical setup score, not a probability of profit.<br>
-Educational analysis only. No real orders.
-</footer>
-
+<div class="metric">Total Trades<strong id="totalTrades">0</strong></div><div class="metric">Open Trades<strong id="openTrades">0</strong></div>
+<div class="metric">Wins<strong id="wins">0</strong></div><div class="metric">Losses<strong id="losses">0</strong></div>
+<div class="metric">Win Rate<strong id="winRate">0%</strong></div><div class="metric">Virtual Net P/L<strong id="netPL">$0.00</strong></div></div>
+<div class="section"><div class="row"><strong>TRADE HISTORY</strong><button id="clearHistory" class="btn-red">CLEAR HISTORY</button></div><div id="journal"><div class="empty">No trades recorded yet.</div></div></div></div>
+<footer>ISRAFIL AI FOREX BOT V6<br>Market data: Biquote API<br>Trade Journal: Browser Local Storage (V5 keys preserved)<br>Virtual outcomes are manually recorded and are not broker-confirmed.<br>Setup score is a heuristic, not a probability of profit.<br>Educational analysis only. Real Orders OFF. Auto Trading DISABLED.</footer>
 <script>
 "use strict";
-
-const BASE="https://biquote.io/api";
-const SYMBOLS=["EURUSD","GBPUSD","XAUUSD"];
-const STORAGE_KEY="israfil_forex_v5_journal";
-const SIGNAL_KEY="israfil_forex_v5_last_signals";
-const VIRTUAL_START=100000;
-const RISK=250;
-const REWARD=500;
-const DUPLICATE_COOLDOWN=4*60*60*1000;
-
-const statusEl=document.getElementById("status");
-const marketsEl=document.getElementById("markets");
-const analysisEl=document.getElementById("analysis");
-const updatedEl=document.getElementById("updated");
-
-let journal=loadJournal();
-let lastSignals=loadLastSignals();
-
-function loadJournal(){
-  try{
-    const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
-    return Array.isArray(data)?data:[];
-  }catch(e){
-    return [];
-  }
-}
-
-function loadLastSignals(){
-  try{
-    const data=JSON.parse(localStorage.getItem(SIGNAL_KEY)||"{}");
-    return data&&typeof data==="object"?data:{};
-  }catch(e){
-    return {};
-  }
-}
-
-function saveJournal(){
-  try{
-    localStorage.setItem(STORAGE_KEY,JSON.stringify(journal));
-    return true;
-  }catch(e){
-    alert("Storage is unavailable. Please check Safari website data settings.");
-    return false;
-  }
-}
-
-function saveLastSignals(){
-  try{
-    localStorage.setItem(SIGNAL_KEY,JSON.stringify(lastSignals));
-  }catch(e){
-    console.error("Signal memory storage error",e);
-  }
-}
-
-function digitsFor(symbol){
-  return symbol==="XAUUSD"?2:5;
-}
-
-function fmt(value,digits=5){
-  if(value===null||value===undefined||!Number.isFinite(Number(value))){
-    return "N/A";
-  }
-  return Number(value).toFixed(digits);
-}
-
-function setStatus(message,color){
-  statusEl.textContent=message;
-  statusEl.className=color;
-}
-
+const BASE="https://biquote.io/api",SYMBOLS=["EURUSD","GBPUSD","XAUUSD"];
+// Keep V5 keys so existing journal/history is reused.
+const STORAGE_KEY="israfil_forex_v5_journal",SIGNAL_KEY="israfil_forex_v5_last_signals";
+const VIRTUAL_START=100000,RISK=250,REWARD=500,DUPLICATE_COOLDOWN=4*60*60*1000;
+const MAX_QUOTE_AGE=300;
+const CANDLE_MAX_AGE={"15m":30*60,"1h":2*60*60,"4h":8*60*60};
+const MAX_SPREAD={EURUSD:0.00035,GBPUSD:0.00035,XAUUSD:0.80};
+const $=id=>document.getElementById(id);
+let journal=loadArray(STORAGE_KEY),lastSignals=loadObject(SIGNAL_KEY),busy=false;
+function loadArray(k){try{let x=JSON.parse(localStorage.getItem(k)||"[]");return Array.isArray(x)?x:[]}catch(e){return[]}}
+function loadObject(k){try{let x=JSON.parse(localStorage.getItem(k)||"{}");return x&&typeof x==="object"?x:{}}catch(e){return{}}}
+function saveJournal(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(journal));return true}catch(e){alert("Safari storage unavailable. Do not clear website data.");return false}}
+function saveSignals(){try{localStorage.setItem(SIGNAL_KEY,JSON.stringify(lastSignals))}catch(e){console.warn(e)}}
+function digits(s){return s==="XAUUSD"?2:5}
+function fmt(v,d=5){return Number.isFinite(Number(v))?Number(v).toFixed(d):"N/A"}
+function money(v){v=Number(v)||0;return(v<0?"-$":"$")+Math.abs(v).toFixed(2)}
+function status(msg,c){$("status").textContent=msg;$("status").className=c}
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function makeCards(){
-  marketsEl.innerHTML=SYMBOLS.map(symbol=>`
-    <div class="card" id="card-${symbol}">
-      <div class="pair">${symbol}</div>
-      <div class="price">N/A</div>
-
-      <div class="grid">
-        <div class="metric">Bid<strong>N/A</strong></div>
-        <div class="metric">Ask<strong>N/A</strong></div>
-        <div class="metric">Spread<strong>N/A</strong></div>
-        <div class="metric">Daily Change<strong>N/A</strong></div>
-      </div>
-
-      <div class="section">
-        <strong>MULTI-TIMEFRAME TRENDS</strong>
-        <div class="grid" style="margin-top:10px">
-          <div class="metric">15 MIN<strong class="tf15">N/A</strong></div>
-          <div class="metric">1 HOUR<strong class="tf1">N/A</strong></div>
-          <div class="metric">4 HOUR<strong class="tf4">N/A</strong></div>
-          <div class="metric">RSI 15M<strong class="rsi">N/A</strong></div>
-        </div>
-      </div>
-
-      <div class="section">
-        <strong>SUPPORT & RESISTANCE</strong>
-        <p class="small support">Support: N/A</p>
-        <p class="small resistance">Resistance: N/A</p>
-      </div>
-
-      <div class="section">
-        <strong>DEMO TRADE LEVELS</strong>
-        <p class="small entry">Demo Entry: N/A</p>
-        <p class="small sl">Demo Stop Loss: N/A</p>
-        <p class="small tp">Demo Take Profit: N/A</p>
-      </div>
-
-      <div class="metric" style="margin-top:12px">
-        SETUP CONFLUENCE SCORE
-        <strong class="score">N/A</strong>
-      </div>
-
-      <div class="signal yellow">SIGNAL: WAIT</div>
-      <p class="small market">Market: Waiting</p>
-      <p class="small age">Quote age: N/A</p>
-      <p class="small updated">Updated: N/A</p>
-      <p class="small error">Waiting for data...</p>
-    </div>
-  `).join("");
+ $("markets").innerHTML=SYMBOLS.map(s=>`<div class="card" id="card-${s}">
+ <div class="pair">${s}</div><div class="price">N/A</div>
+ <div class="grid"><div class="metric">Bid<strong>N/A</strong></div><div class="metric">Ask<strong>N/A</strong></div><div class="metric">Spread<strong>N/A</strong></div><div class="metric">Daily Change<strong>N/A</strong></div></div>
+ <div class="section"><strong>MULTI-TIMEFRAME TRENDS</strong><div class="grid" style="margin-top:10px">
+ <div class="metric">15 MIN<strong class="tf15">N/A</strong></div><div class="metric">1 HOUR<strong class="tf1">N/A</strong></div><div class="metric">4 HOUR<strong class="tf4">N/A</strong></div><div class="metric">RSI 15M<strong class="rsi">N/A</strong></div></div></div>
+ <div class="section"><strong>SUPPORT & RESISTANCE</strong><p class="small support">Support: N/A</p><p class="small resistance">Resistance: N/A</p></div>
+ <div class="section"><strong>DEMO TRADE LEVELS</strong><p class="small entry">Demo Entry: N/A</p><p class="small sl">Demo Stop Loss: N/A</p><p class="small tp">Demo Take Profit: N/A</p></div>
+ <div class="metric" style="margin-top:12px">SETUP QUALITY SCORE<strong class="score">N/A</strong></div>
+ <div class="signal yellow">SIGNAL: WAIT</div><p class="small market">Market: Waiting</p><p class="small age">Quote age: N/A</p><p class="small candleAge">Candle age: N/A</p><p class="small updated">Updated: N/A</p><p class="small error">Waiting for data...</p></div>`).join("");
 }
-
 async function fetchJSON(url){
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),12000);
-
-  try{
-    const response=await fetch(url,{
-      cache:"no-store",
-      signal:controller.signal
-    });
-
-    if(!response.ok){
-      throw new Error("HTTP "+response.status);
-    }
-
-    return await response.json();
-
-  }catch(error){
-    if(error.name==="AbortError"){
-      throw new Error("API TIMEOUT 12s");
-    }
-    if(error instanceof TypeError){
-      throw new Error("NETWORK OR CORS ERROR");
-    }
-    throw error;
-  }finally{
-    clearTimeout(timer);
-  }
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);
+ try{const r=await fetch(url,{cache:"no-store",signal:ctl.signal});if(!r.ok)throw Error("HTTP "+r.status);return await r.json()}
+ catch(e){if(e.name==="AbortError")throw Error("API timeout");if(e instanceof TypeError)throw Error("Network/CORS error");throw e}
+ finally{clearTimeout(timer)}
 }
-
-function ema(values,period){
-  if(values.length<period)return null;
-  const k=2/(period+1);
-  let result=values.slice(0,period)
-    .reduce((a,b)=>a+b,0)/period;
-
-  for(let i=period;i<values.length;i++){
-    result=values[i]*k+result*(1-k);
-  }
-  return result;
+function ema(a,p){if(a.length<p)return null;let k=2/(p+1),v=a.slice(0,p).reduce((x,y)=>x+y,0)/p;for(let i=p;i<a.length;i++)v=a[i]*k+v*(1-k);return v}
+function rsi(a,p=14){if(a.length<=p)return null;let g=0,l=0;for(let i=1;i<=p;i++){let d=a[i]-a[i-1];if(d>0)g+=d;else l-=d}let ag=g/p,al=l/p;for(let i=p+1;i<a.length;i++){let d=a[i]-a[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p}return al===0?100:100-100/(1+ag/al)}
+function atr(b,p=14){if(b.length<=p)return null;let a=[];for(let i=1;i<b.length;i++){let h=+b[i].high,l=+b[i].low,pc=+b[i-1].close;if([h,l,pc].every(Number.isFinite))a.push(Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc)))}if(a.length<p)return null;return a.slice(-p).reduce((x,y)=>x+y,0)/p}
+function trend(a){let e20=ema(a,20),e50=ema(a,50);return e20===null||e50===null?"UNKNOWN":e20>e50?"BULLISH":e20<e50?"BEARISH":"SIDEWAYS"}
+async function timeframe(symbol,interval){
+ let data=await fetchJSON(`${BASE}/${symbol}/ohlc?interval=${interval}&limit=100`);
+ if(!Array.isArray(data.bars))throw Error(interval+" candle format error");
+ let bars=data.bars.filter(b=>b.isOpen!==true&&Number.isFinite(+b.close)&&Number.isFinite(+b.high)&&Number.isFinite(+b.low)&&b.openTime)
+ .sort((a,b)=>new Date(a.openTime)-new Date(b.openTime));
+ if(bars.length<50)throw Error(interval+" needs 50 closed candles");
+ let last=bars[bars.length-1],ts=Date.parse(last.openTime),age=(Date.now()-ts)/1000;
+ if(!Number.isFinite(ts)||age<0)throw Error(interval+" invalid candle time");
+ let closes=bars.map(b=>+b.close);
+ return{bars,trend:trend(closes),r:rsi(closes),age,lastTime:last.openTime,atr:atr(bars)};
 }
-
-function rsi(values,period=14){
-  if(values.length<=period)return null;
-
-  let gain=0,loss=0;
-  for(let i=1;i<=period;i++){
-    const change=values[i]-values[i-1];
-    if(change>0)gain+=change;
-    else loss-=change;
-  }
-
-  let avgGain=gain/period;
-  let avgLoss=loss/period;
-
-  for(let i=period+1;i<values.length;i++){
-    const change=values[i]-values[i-1];
-    avgGain=(avgGain*(period-1)+Math.max(change,0))/period;
-    avgLoss=(avgLoss*(period-1)+Math.max(-change,0))/period;
-  }
-
-  if(avgLoss===0)return 100;
-  return 100-100/(1+avgGain/avgLoss);
+function levels(bars,entry,dir,vol){
+ let recent=bars.slice(-20),support=Math.min(...recent.map(b=>+b.low)),resistance=Math.max(...recent.map(b=>+b.high));
+ if(!Number.isFinite(vol)||vol<=0)return{support,resistance,sl:null,tp:null};
+ let sl=null,tp=null;
+ if(dir==="BUY"){sl=Math.min(support-vol*.10,entry-vol*1.2);let risk=entry-sl;if(risk>0)tp=entry+2*risk}
+ if(dir==="SELL"){sl=Math.max(resistance+vol*.10,entry+vol*1.2);let risk=sl-entry;if(risk>0)tp=entry-2*risk}
+ return{support,resistance,sl,tp};
 }
-
-function atr(bars,period=14){
-  if(bars.length<=period)return null;
-  const ranges=[];
-
-  for(let i=1;i<bars.length;i++){
-    const high=Number(bars[i].high);
-    const low=Number(bars[i].low);
-    const previousClose=Number(bars[i-1].close);
-
-    if(!Number.isFinite(high)||
-       !Number.isFinite(low)||
-       !Number.isFinite(previousClose))continue;
-
-    ranges.push(Math.max(
-      high-low,
-      Math.abs(high-previousClose),
-      Math.abs(low-previousClose)
-    ));
-  }
-
-  if(ranges.length<period)return null;
-  const recent=ranges.slice(-period);
-  return recent.reduce((a,b)=>a+b,0)/recent.length;
+function scoreSetup(t15,t1,t4,dir){
+ let score=0;if(dir==="NONE")return 0;score+=45;
+ if(t15.trend===dir==="BUY"?"BULLISH":"BEARISH")score+=0; // direction handled below
+ let expected=dir==="BUY"?"BULLISH":"BEARISH";
+ if(t15.trend===expected)score+=15;if(t1.trend===expected)score+=15;if(t4.trend===expected)score+=15;
+ if(dir==="BUY"&&t15.r>=50&&t15.r<=68)score+=10;
+ if(dir==="SELL"&&t15.r>=32&&t15.r<=50)score+=10;
+ return Math.min(100,score);
 }
-
-function getTrend(e20,e50){
-  if(e20===null||e50===null)return "UNKNOWN";
-  if(e20>e50)return "BULLISH";
-  if(e20<e50)return "BEARISH";
-  return "SIDEWAYS";
-}
-
-async function getTimeframe(symbol,interval){
-  const data=await fetchJSON(
-    `${BASE}/${symbol}/ohlc?interval=${interval}&limit=100`
-  );
-
-  if(!Array.isArray(data.bars)){
-    throw new Error(interval+" CANDLE FORMAT ERROR");
-  }
-
-  const bars=data.bars
-    .filter(b=>
-      b.isOpen!==true &&
-      Number.isFinite(Number(b.close)) &&
-      Number.isFinite(Number(b.high)) &&
-      Number.isFinite(Number(b.low))
-    )
-    .sort((a,b)=>new Date(a.openTime)-new Date(b.openTime));
-
-  if(bars.length<50){
-    throw new Error(interval+" NEEDS 50 CLOSED CANDLES");
-  }
-
-  const closes=bars.map(b=>Number(b.close));
-  const e20=ema(closes,20);
-  const e50=ema(closes,50);
-  const r=rsi(closes,14);
-
-  return {
-    interval,bars,e20,e50,r,
-    trend:getTrend(e20,e50)
-  };
-}
-
-function getLevels(bars,entry,trend){
-  const recent=bars.slice(-20);
-  const support=Math.min(...recent.map(b=>Number(b.low)));
-  const resistance=Math.max(...recent.map(b=>Number(b.high)));
-  const volatility=atr(bars,14);
-
-  let stop=null;
-  let target=null;
-
-  if(volatility!==null&&volatility>0){
-    const buffer=volatility*0.15;
-
-    if(trend==="BULLISH"){
-      stop=Math.min(support-buffer,entry-volatility*0.8);
-      const risk=entry-stop;
-      if(risk>0)target=entry+(risk*2);
-    }
-
-    if(trend==="BEARISH"){
-      stop=Math.max(resistance+buffer,entry+volatility*0.8);
-      const risk=stop-entry;
-      if(risk>0)target=entry-(risk*2);
-    }
-  }
-
-  return {support,resistance,stop,target,volatility};
-}
-
-function getScore(t15,t1,t4){
-  const trends=[t15.trend,t1.trend,t4.trend];
-  let direction="NONE";
-
-  if(trends.every(t=>t==="BULLISH"))direction="BUY";
-  if(trends.every(t=>t==="BEARISH"))direction="SELL";
-
-  if(direction==="NONE"){
-    return {direction,score:0};
-  }
-
-  let score=90;
-  const r=t15.r;
-
-  if(direction==="BUY"&&r>=50&&r<70)score+=10;
-  else if(direction==="SELL"&&r>30&&r<=50)score+=10;
-
-  return {direction,score};
-}
-
 async function getMarket(symbol){
-  const [tick,t15,t1,t4]=await Promise.all([
-    fetchJSON(`${BASE}/${symbol}`),
-    getTimeframe(symbol,"15m"),
-    getTimeframe(symbol,"1h"),
-    getTimeframe(symbol,"4h")
-  ]);
-
-  const age=Number(tick.quoteAgeSeconds);
-  const fresh=tick.stale===false&&
-    Number.isFinite(age)&&age<=300;
-
-  const market=String(tick.marketState||"Unknown");
-  const marketClosed=market.toLowerCase().includes("closed");
-
-  const entry=Number(tick.mid);
-  const validEntry=Number.isFinite(entry)&&entry>0;
-
-  const confluence=getScore(t15,t1,t4);
-  const levels=validEntry
-    ?getLevels(t15.bars,entry,confluence.direction)
-    :{support:null,resistance:null,stop:null,target:null};
-
-  let signal="WAIT";
-
-  if(
-    fresh &&
-    !marketClosed &&
-    validEntry &&
-    confluence.score>=90 &&
-    levels.stop!==null &&
-    levels.target!==null
-  ){
-    signal=confluence.direction;
-  }
-
-  return {
-    price:tick.mid,
-    bid:tick.bid,
-    ask:tick.ask,
-    spread:tick.spread,
-    change:tick.dayDiffPercent,
-    market,age,fresh,marketClosed,
-    timestamp:tick.timestamp||"Unknown",
-    t15,t1,t4,
-    score:confluence.score,
-    direction:confluence.direction,
-    support:levels.support,
-    resistance:levels.resistance,
-    stop:signal==="WAIT"?null:levels.stop,
-    target:signal==="WAIT"?null:levels.target,
-    signal
-  };
+ let [tick,t15,t1,t4]=await Promise.all([fetchJSON(`${BASE}/${symbol}`),timeframe(symbol,"15m"),timeframe(symbol,"1h"),timeframe(symbol,"4h")]);
+ let age=Number(tick.quoteAgeSeconds),fresh=tick.stale===false&&Number.isFinite(age)&&age>=0&&age<=MAX_QUOTE_AGE;
+ let market=String(tick.marketState||"Unknown"),closed=market.toLowerCase().includes("closed");
+ let entry=Number(tick.mid),valid=Number.isFinite(entry)&&entry>0;
+ let dir=t15.trend===t1.trend&&t1.trend===t4.trend&&t15.trend==="BULLISH"?"BUY":
+        t15.trend===t1.trend&&t1.trend===t4.trend&&t15.trend==="BEARISH"?"SELL":"NONE";
+ let score=scoreSetup(t15,t1,t4,dir),spread=Number(tick.spread);
+ let spreadOK=Number.isFinite(spread)&&spread>=0&&spread<=MAX_SPREAD[symbol];
+ let candleFresh=t15.age<=CANDLE_MAX_AGE["15m"]&&t1.age<=CANDLE_MAX_AGE["1h"]&&t4.age<=CANDLE_MAX_AGE["4h"];
+ let lv=valid?levels(t15.bars,entry,dir,t15.atr):{support:null,resistance:null,sl:null,tp:null};
+ let rsiOK=dir==="BUY"?(t15.r>=50&&t15.r<70):dir==="SELL"?(t15.r>30&&t15.r<=50):false;
+ let signal="WAIT",reason=[];
+ if(!fresh)reason.push("quote stale or older than 5 minutes");
+ if(closed)reason.push("market closed");
+ if(!candleFresh)reason.push("one or more candles are stale");
+ if(!spreadOK)reason.push("spread too wide/invalid");
+ if(dir==="NONE")reason.push("15M/1H/4H trends not aligned");
+ if(!rsiOK)reason.push("RSI confirmation missing");
+ if(score<90)reason.push("setup score below 90");
+ if(lv.sl===null||lv.tp===null)reason.push("ATR levels unavailable");
+ if(fresh&&!closed&&candleFresh&&spreadOK&&dir!=="NONE"&&rsiOK&&score>=90&&lv.sl!==null&&lv.tp!==null)signal=dir;
+ return{price:tick.mid,bid:tick.bid,ask:tick.ask,spread,change:tick.dayDiffPercent,market,age,fresh,closed,candleFresh,candleAge:{m:t15.age,h:t1.age,f:t4.age},timestamp:tick.timestamp||"Unknown",t15,t1,t4,score,dir,support:lv.support,resistance:lv.resistance,sl:signal==="WAIT"?null:lv.sl,tp:signal==="WAIT"?null:lv.tp,signal,reason:reason.join("; ")};
 }
-
-/* V5 JOURNAL ENGINE */
-
-function recordSignal(symbol,item){
-  if(item.signal!=="BUY"&&item.signal!=="SELL")return;
-
-  const now=Date.now();
-  const previous=lastSignals[symbol];
-
-  if(previous&&
-     previous.direction===item.signal&&
-     now-previous.time<DUPLICATE_COOLDOWN){
-    return;
-  }
-
-  const trade={
-    id:"T"+now.toString(36)+Math.random().toString(36).slice(2,7),
-    symbol,
-    direction:item.signal,
-    entry:Number(item.price),
-    stop:Number(item.stop),
-    target:Number(item.target),
-    risk:RISK,
-    reward:REWARD,
-    score:item.score,
-    status:"OPEN",
-    result:null,
-    pnl:0,
-    createdAt:new Date(now).toISOString(),
-    closedAt:null
-  };
-
-  journal.unshift(trade);
-  journal=journal.slice(0,300);
-
-  lastSignals[symbol]={
-    direction:item.signal,
-    time:now
-  };
-
-  saveJournal();
-  saveLastSignals();
-  renderJournal();
+function recordSignal(symbol,x){
+ if(!["BUY","SELL"].includes(x.signal))return;
+ let now=Date.now(),p=lastSignals[symbol];
+ if(p&&p.direction===x.signal&&now-p.time<DUPLICATE_COOLDOWN)return;
+ let trade={id:"T"+now.toString(36)+Math.random().toString(36).slice(2,7),symbol,direction:x.signal,entry:+x.price,stop:+x.sl,target:+x.tp,risk:RISK,reward:REWARD,score:x.score,status:"OPEN",result:null,pnl:0,createdAt:new Date(now).toISOString(),closedAt:null};
+ journal.unshift(trade);journal=journal.slice(0,300);lastSignals[symbol]={direction:x.signal,time:now};saveJournal();saveSignals();renderJournal();
 }
-
 function closeTrade(id,result){
-  const trade=journal.find(t=>t.id===id);
-  if(!trade||trade.status!=="OPEN")return;
-
-  if(!["WIN","LOSS","BE"].includes(result))return;
-
-  const confirmed=confirm(
-    "Mark "+trade.symbol+" "+trade.direction+" as "+result+"?"
-  );
-  if(!confirmed)return;
-
-  trade.status=result;
-  trade.result=result;
-  trade.pnl=result==="WIN"?REWARD:
-    result==="LOSS"?-RISK:0;
-  trade.closedAt=new Date().toISOString();
-
-  saveJournal();
-  renderJournal();
+ let t=journal.find(x=>x.id===id);if(!t||t.status!=="OPEN"||!["WIN","LOSS","BE"].includes(result))return;
+ if(!confirm("Mark "+t.symbol+" "+t.direction+" as "+result+"?"))return;
+ t.status=result;t.result=result;t.pnl=result==="WIN"?REWARD:result==="LOSS"?-RISK:0;t.closedAt=new Date().toISOString();saveJournal();renderJournal();
 }
-
-function money(value){
-  const n=Number(value)||0;
-  return (n<0?"-$":"$")+Math.abs(n).toFixed(2);
-}
-
 function renderJournal(){
-  const total=journal.length;
-  const open=journal.filter(t=>t.status==="OPEN").length;
-  const wins=journal.filter(t=>t.status==="WIN").length;
-  const losses=journal.filter(t=>t.status==="LOSS").length;
-  const completed=wins+losses+
-    journal.filter(t=>t.status==="BE").length;
-
-  const net=journal.reduce((sum,t)=>sum+(Number(t.pnl)||0),0);
-  const rate=completed?((wins/completed)*100):0;
-  const balance=VIRTUAL_START+net;
-
-  document.getElementById("journalCount").textContent=total+" TRADES";
-  document.getElementById("totalTrades").textContent=total;
-  document.getElementById("openTrades").textContent=open;
-  document.getElementById("wins").textContent=wins;
-  document.getElementById("losses").textContent=losses;
-  document.getElementById("winRate").textContent=rate.toFixed(1)+"%";
-  document.getElementById("netPL").textContent=money(net);
-  document.getElementById("pnl").textContent=money(net);
-  document.getElementById("balance").textContent=money(balance);
-
-  const pnlEl=document.getElementById("pnl");
-  pnlEl.className=net>0?"green":net<0?"red":"";
-
-  const netEl=document.getElementById("netPL");
-  netEl.className=net>0?"green":net<0?"red":"";
-
-  const area=document.getElementById("journal");
-
-  if(total===0){
-    area.innerHTML='<div class="empty">No trades recorded yet. Waiting for a fresh BUY/SELL signal.</div>';
-    return;
-  }
-
-  area.innerHTML=journal.map(t=>{
-    const color=t.status==="WIN"?"green":
-      t.status==="LOSS"?"red":
-      t.status==="BE"?"yellow":"yellow";
-
-    return `
-      <div class="trade">
-        <div class="row">
-          <strong>${escapeHTML(t.symbol)} • ${escapeHTML(t.direction)}</strong>
-          <strong class="${color}">${escapeHTML(t.status)}</strong>
-        </div>
-        <p>Entry: ${fmt(t.entry,digitsFor(t.symbol))}</p>
-        <p>Stop Loss: ${fmt(t.stop,digitsFor(t.symbol))}</p>
-        <p>Take Profit: ${fmt(t.target,digitsFor(t.symbol))}</p>
-        <p>Setup Score: ${Number(t.score)||0}/100</p>
-        <p>Virtual Risk: $${Number(t.risk)||RISK} | Target: $${Number(t.reward)||REWARD}</p>
-        <p>Result P/L: <strong class="${Number(t.pnl)>0?"green":Number(t.pnl)<0?"red":""}">${money(t.pnl)}</strong></p>
-        <p>Created: ${new Date(t.createdAt).toLocaleString()}</p>
-        ${t.status==="OPEN"?`
-          <div class="trade-actions">
-            <button data-id="${t.id}" data-result="WIN">MARK WIN</button>
-            <button class="btn-red" data-id="${t.id}" data-result="LOSS">MARK LOSS</button>
-            <button class="btn-yellow" data-id="${t.id}" data-result="BE">BREAK EVEN</button>
-          </div>
-        `:""}
-      </div>
-    `;
-  }).join("");
+ let total=journal.length,open=journal.filter(t=>t.status==="OPEN").length,wins=journal.filter(t=>t.status==="WIN").length,losses=journal.filter(t=>t.status==="LOSS").length;
+ let completed=wins+losses+journal.filter(t=>t.status==="BE").length,net=journal.reduce((s,t)=>s+(Number(t.pnl)||0),0);
+ $("journalCount").textContent=total+" TRADES";$("totalTrades").textContent=total;$("openTrades").textContent=open;$("wins").textContent=wins;$("losses").textContent=losses;$("winRate").textContent=(completed?wins/completed*100:0).toFixed(1)+"%";
+ $("netPL").textContent=money(net);$("pnl").textContent=money(net);$("balance").textContent=money(VIRTUAL_START+net);
+ $("pnl").className=$("netPL").className=net>0?"green":net<0?"red":"";
+ if(!total){$("journal").innerHTML='<div class="empty">No trades recorded yet. Waiting for fresh qualified signals.</div>';return}
+ $("journal").innerHTML=journal.map(t=>`<div class="trade"><div class="row"><strong>${esc(t.symbol)} • ${esc(t.direction)}</strong><strong class="${t.status==="WIN"?"green":t.status==="LOSS"?"red":"yellow"}">${esc(t.status)}</strong></div>
+ <p>Entry: ${fmt(t.entry,digits(t.symbol))}</p><p>Stop Loss: ${fmt(t.stop,digits(t.symbol))}</p><p>Take Profit: ${fmt(t.target,digits(t.symbol))}</p><p>Setup Score: ${Number(t.score)||0}/100</p>
+ <p>Virtual Risk: $${Number(t.risk)||RISK} | Target: $${Number(t.reward)||REWARD}</p><p>Result P/L: ${money(t.pnl)}</p><p>Created: ${new Date(t.createdAt).toLocaleString()}</p>
+ ${t.status==="OPEN"?`<div class="trade-actions"><button data-id="${esc(t.id)}" data-result="WIN">MARK WIN</button><button class="btn-red" data-id="${esc(t.id)}" data-result="LOSS">MARK LOSS</button><button class="btn-yellow" data-id="${esc(t.id)}" data-result="BE">BREAK EVEN</button></div>`:""}</div>`).join("");
 }
-
-function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,function(c){
-    return {
-      "&":"&amp;",
-      "<":"&lt;",
-      ">":"&gt;",
-      '"':"&quot;",
-      "'":"&#39;"
-    }[c];
-  });
+function setTrend(el,v){el.textContent=v;el.className=v==="BULLISH"?"green":v==="BEARISH"?"red":"yellow"}
+function renderCard(s,x){
+ let c=$("card-"+s),d=digits(s),m=c.querySelectorAll(".metric strong");
+ c.querySelector(".price").textContent=fmt(x.price,d);m[0].textContent=fmt(x.bid,d);m[1].textContent=fmt(x.ask,d);m[2].textContent=fmt(x.spread,d);m[3].textContent=fmt(x.change,2)+"%";
+ setTrend(c.querySelector(".tf15"),x.t15.trend);setTrend(c.querySelector(".tf1"),x.t1.trend);setTrend(c.querySelector(".tf4"),x.t4.trend);
+ c.querySelector(".rsi").textContent=fmt(x.t15.r,2);c.querySelector(".support").textContent="Support: "+fmt(x.support,d);c.querySelector(".resistance").textContent="Resistance: "+fmt(x.resistance,d);
+ c.querySelector(".entry").textContent="Demo Entry: "+(x.signal==="WAIT"?"N/A":fmt(x.price,d));c.querySelector(".sl").textContent="Demo Stop Loss: "+fmt(x.sl,d);c.querySelector(".tp").textContent="Demo Take Profit: "+fmt(x.tp,d);c.querySelector(".score").textContent=x.score+"/100";
+ let sig=c.querySelector(".signal");sig.textContent="SIGNAL: "+x.signal;sig.className="signal "+(x.signal==="BUY"?"green":x.signal==="SELL"?"red":"yellow");
+ c.querySelector(".market").textContent="Market: "+x.market;c.querySelector(".age").textContent="Quote age: "+(Number.isFinite(x.age)?x.age+"s":"Unknown")+" | "+(x.fresh?"Fresh":"Stale");
+ c.querySelector(".candleAge").textContent="Candle age 15M/1H/4H: "+Math.round(x.candleAge.m)+"s / "+Math.round(x.candleAge.h)+"s / "+Math.round(x.candleAge.f)+"s";
+ c.querySelector(".updated").textContent="Updated: "+x.timestamp;c.querySelector(".error").textContent=x.signal==="WAIT"?"WAIT: "+x.reason:"All filters passed. Virtual signal journaled if new.";
 }
-
-function setTrendText(element,trend){
-  element.textContent=trend;
-  element.className=
-    trend==="BULLISH"?"green":
-    trend==="BEARISH"?"red":"yellow";
-}
-
-function renderCard(symbol,item){
-  const card=document.getElementById("card-"+symbol);
-  const digits=digitsFor(symbol);
-
-  card.querySelector(".price").textContent=fmt(item.price,digits);
-
-  const metrics=card.querySelectorAll(".metric strong");
-  metrics[0].textContent=fmt(item.bid,digits);
-  metrics[1].textContent=fmt(item.ask,digits);
-  metrics[2].textContent=fmt(item.spread,digits);
-  metrics[3].textContent=fmt(item.change,2)+"%";
-
-  setTrendText(card.querySelector(".tf15"),item.t15.trend);
-  setTrendText(card.querySelector(".tf1"),item.t1.trend);
-  setTrendText(card.querySelector(".tf4"),item.t4.trend);
-
-  card.querySelector(".rsi").textContent=fmt(item.t15.r,2);
-  card.querySelector(".support").textContent="Support: "+fmt(item.support,digits);
-  card.querySelector(".resistance").textContent="Resistance: "+fmt(item.resistance,digits);
-
-  card.querySelector(".entry").textContent=
-    "Demo Entry: "+(item.signal==="WAIT"?"N/A":fmt(item.price,digits));
-  card.querySelector(".sl").textContent="Demo Stop Loss: "+fmt(item.stop,digits);
-  card.querySelector(".tp").textContent="Demo Take Profit: "+fmt(item.target,digits);
-  card.querySelector(".score").textContent=item.score+"/100";
-
-  const signal=card.querySelector(".signal");
-  signal.textContent="SIGNAL: "+item.signal;
-  signal.className="signal "+
-    (item.signal==="BUY"?"green":
-     item.signal==="SELL"?"red":"yellow");
-
-  card.querySelector(".market").textContent="Market: "+item.market;
-  card.querySelector(".age").textContent=
-    "Quote age: "+(Number.isFinite(item.age)?item.age+"s":"Unknown")+
-    " | "+(item.fresh?"Fresh":"Stale");
-  card.querySelector(".updated").textContent="Updated: "+item.timestamp;
-
-  card.querySelector(".error").textContent=
-    item.signal==="WAIT"
-    ? "WAIT: "+(
-        !item.fresh?"Quote is stale":
-        item.marketClosed?"Market is closed":
-        item.direction==="NONE"?"Timeframe trends do not align":
-        "Setup conditions are not complete"
-      )
-    : "Technical conditions aligned. Virtual trade recorded if new.";
-}
-
 async function refreshAll(){
-  setStatus("CHECKING API...","yellow");
-  analysisEl.textContent="Loading 15M, 1H and 4H data...";
-  updatedEl.textContent="Checking: "+new Date().toLocaleTimeString();
-
-  let success=0;
-  let freshCount=0;
-  const errors=[];
-
-  const results=await Promise.allSettled(
-    SYMBOLS.map(symbol=>getMarket(symbol))
-  );
-
-  results.forEach((result,index)=>{
-    const symbol=SYMBOLS[index];
-
-    if(result.status==="fulfilled"){
-      renderCard(symbol,result.value);
-      success++;
-
-      if(result.value.fresh&&!result.value.marketClosed){
-        freshCount++;
-      }
-
-      recordSignal(symbol,result.value);
-
-    }else{
-      const message=result.reason?.message||"Unknown error";
-      errors.push(symbol+": "+message);
-
-      const card=document.getElementById("card-"+symbol);
-      card.querySelector(".signal").textContent="SIGNAL: WAIT";
-      card.querySelector(".signal").className="signal yellow";
-      card.querySelector(".error").textContent="ERROR: "+message;
-      card.querySelector(".entry").textContent="Demo Entry: N/A";
-      card.querySelector(".sl").textContent="Demo Stop Loss: N/A";
-      card.querySelector(".tp").textContent="Demo Take Profit: N/A";
-      card.querySelector(".score").textContent="N/A";
-    }
-  });
-
-  if(success===3&&freshCount===3){
-    setStatus("CONNECTED • FRESH DATA","green");
-  }else if(success===3){
-    setStatus("API CONNECTED • MARKET STALE/CLOSED","yellow");
-  }else if(success>0){
-    setStatus("PARTIAL DATA","yellow");
-  }else{
-    setStatus("CONNECTION ERROR","red");
-  }
-
-  updatedEl.textContent="Last checked: "+new Date().toLocaleString();
-
-  analysisEl.textContent=
-    success+"/3 symbols loaded. "+
-    freshCount+"/3 have fresh quotes with market not closed. "+
-    (errors.length?errors.join(" | "):
-    "Signals require aligned trends and fresh market data.");
-
-  renderJournal();
-  console.log("Forex V5 results:",results);
+ if(busy)return;busy=true;status("CHECKING API...","yellow");$("analysis").textContent="Checking fresh quote and closed candles...";$("updated").textContent="Checking: "+new Date().toLocaleString();
+ let ok=0,fresh=0,errors=[];
+ let results=await Promise.allSettled(SYMBOLS.map(getMarket));
+ results.forEach((r,i)=>{let s=SYMBOLS[i];if(r.status==="fulfilled"){renderCard(s,r.value);ok++;if(r.value.fresh&&!r.value.closed&&r.value.candleFresh)fresh++;recordSignal(s,r.value)}
+ else{let msg=r.reason?.message||"Unknown error";errors.push(s+": "+msg);let c=$("card-"+s);c.querySelector(".signal").textContent="SIGNAL: WAIT";c.querySelector(".signal").className="signal yellow";c.querySelector(".error").textContent="ERROR: "+msg;c.querySelector(".entry").textContent="Demo Entry: N/A";c.querySelector(".sl").textContent="Demo Stop Loss: N/A";c.querySelector(".tp").textContent="Demo Take Profit: N/A";c.querySelector(".score").textContent="N/A"}});
+ status(ok===3&&fresh===3?"API CONNECTED • FRESH DATA":ok===3?"API CONNECTED • WAIT / STALE FILTER":"PARTIAL DATA",ok===3&&fresh===3?"green":"yellow");
+ $("updated").textContent="Last checked: "+new Date().toLocaleString();
+ $("analysis").textContent=ok+"/3 symbols loaded; "+fresh+"/3 have fresh quote and candle data. "+(errors.length?errors.join(" | "):"WAIT is normal when any filter fails. No live orders are possible from this page.");
+ renderJournal();busy=false;
 }
-
-document.getElementById("journal").addEventListener("click",function(event){
-  const button=event.target.closest("button[data-id]");
-  if(!button)return;
-  closeTrade(button.dataset.id,button.dataset.result);
-});
-
-document.getElementById("clearHistory").addEventListener("click",function(){
-  if(!journal.length)return;
-
-  const confirmed=confirm(
-    "Delete ALL trade history? This cannot be undone."
-  );
-  if(!confirmed)return;
-
-  journal=[];
-  lastSignals={};
-  saveJournal();
-  saveLastSignals();
-  renderJournal();
-});
-
-let refreshTimer=null;
-
-try{
-  makeCards();
-  renderJournal();
-
-  setStatus("JAVASCRIPT WORKING","green");
-  analysisEl.textContent="Smart AI Signal Engine V5 started.";
-
-  document.getElementById("refresh")
-    .addEventListener("click",refreshAll);
-
-  refreshAll();
-  refreshTimer=setInterval(refreshAll,60000);
-
-}catch(error){
-  setStatus("JAVASCRIPT ERROR","red");
-  analysisEl.textContent=error.message;
-  console.error(error);
-}
+$("journal").addEventListener("click",e=>{let b=e.target.closest("button[data-id]");if(b)closeTrade(b.dataset.id,b.dataset.result)});
+$("clearHistory").addEventListener("click",()=>{if(!journal.length)return;if(!confirm("Delete ALL trade history? This cannot be undone."))return;journal=[];lastSignals={};saveJournal();saveSignals();renderJournal()});
+$("refresh").addEventListener("click",refreshAll);
+makeCards();renderJournal();status("JAVASCRIPT WORKING","green");refreshAll();setInterval(refreshAll,60000);
 </script>
 </body>
 </html>
