@@ -175,17 +175,76 @@ function renderCard(s,x){
  c.querySelector(".candleAge").textContent="Candle age 15M/1H/4H: "+Math.round(x.candleAge.m)+"s / "+Math.round(x.candleAge.h)+"s / "+Math.round(x.candleAge.f)+"s";
  c.querySelector(".updated").textContent="Updated: "+x.timestamp;c.querySelector(".error").textContent=x.signal==="WAIT"?"WAIT: "+x.reason:"All filters passed. Virtual signal journaled if new.";
 }
+
 async function refreshAll(){
- if(busy)return;busy=true;status("CHECKING API...","yellow");$("analysis").textContent="Checking fresh quote and closed candles...";$("updated").textContent="Checking: "+new Date().toLocaleString();
- let ok=0,fresh=0,errors=[];
- let results=await Promise.allSettled(SYMBOLS.map(getMarket));
- results.forEach((r,i)=>{let s=SYMBOLS[i];if(r.status==="fulfilled"){renderCard(s,r.value);ok++;if(r.value.fresh&&!r.value.closed&&r.value.candleFresh)fresh++;recordSignal(s,r.value)}
- else{let msg=r.reason?.message||"Unknown error";errors.push(s+": "+msg);let c=$("card-"+s);c.querySelector(".signal").textContent="SIGNAL: WAIT";c.querySelector(".signal").className="signal yellow";c.querySelector(".error").textContent="ERROR: "+msg;c.querySelector(".entry").textContent="Demo Entry: N/A";c.querySelector(".sl").textContent="Demo Stop Loss: N/A";c.querySelector(".tp").textContent="Demo Take Profit: N/A";c.querySelector(".score").textContent="N/A"}});
- status(ok===3&&fresh===3?"API CONNECTED • FRESH DATA":ok===3?"API CONNECTED • WAIT / STALE FILTER":"PARTIAL DATA",ok===3&&fresh===3?"green":"yellow");
- $("updated").textContent="Last checked: "+new Date().toLocaleString();
- $("analysis").textContent=ok+"/3 symbols loaded; "+fresh+"/3 have fresh quote and candle data. "+(errors.length?errors.join(" | "):"WAIT is normal when any filter fails. No live orders are possible from this page.");
- renderJournal();busy=false;
+  if(busy) return;
+
+  busy=true;
+  const btn=$("refresh");
+  btn.disabled=true;
+  btn.textContent="CONNECTING...";
+  status("CHECKING API...","yellow");
+  $("analysis").textContent="Checking market data...";
+  $("updated").textContent="Checking: "+new Date().toLocaleString();
+
+  let ok=0, fresh=0, errors=[];
+
+  try{
+    // Process one symbol at a time to reduce API load.
+    for(const s of SYMBOLS){
+      try{
+        const x=await getMarket(s);
+
+        renderCard(s,x);
+        ok++;
+
+        if(x.fresh && !x.closed && x.candleFresh) fresh++;
+
+        recordSignal(s,x);
+
+      }catch(e){
+        const msg=e?.message || "Unknown error";
+        errors.push(s+": "+msg);
+
+        const c=$("card-"+s);
+        c.querySelector(".signal").textContent="SIGNAL: WAIT";
+        c.querySelector(".signal").className="signal yellow";
+        c.querySelector(".error").textContent="ERROR: "+msg;
+        c.querySelector(".entry").textContent="Demo Entry: N/A";
+        c.querySelector(".sl").textContent="Demo Stop Loss: N/A";
+        c.querySelector(".tp").textContent="Demo Take Profit: N/A";
+        c.querySelector(".score").textContent="N/A";
+      }
+    }
+
+    if(ok===3 && fresh===3){
+      status("API CONNECTED • FRESH DATA","green");
+    }else if(ok===3){
+      status("API CONNECTED • WAIT / STALE FILTER","yellow");
+    }else{
+      status("API ERROR / PARTIAL DATA","yellow");
+    }
+
+    $("analysis").textContent=
+      ok+"/3 symbols loaded; "+
+      fresh+"/3 have fresh quote and candle data. "+
+      (errors.length ? errors.join(" | ") :
+      "WAIT is normal when any filter fails. No live orders are possible from this page.");
+
+    $("updated").textContent="Last checked: "+new Date().toLocaleString();
+
+  }catch(e){
+    status("REFRESH ERROR","red");
+    $("analysis").textContent="Refresh failed: "+(e?.message || "Unknown error");
+
+  }finally{
+    renderJournal();
+    busy=false;
+    btn.disabled=false;
+    btn.textContent="REFRESH MARKET";
+  }
 }
+
 $("journal").addEventListener("click",e=>{let b=e.target.closest("button[data-id]");if(b)closeTrade(b.dataset.id,b.dataset.result)});
 $("clearHistory").addEventListener("click",()=>{if(!journal.length)return;if(!confirm("Delete ALL trade history? This cannot be undone."))return;journal=[];lastSignals={};saveJournal();saveSignals();renderJournal()});
 $("refresh").addEventListener("click",refreshAll);
