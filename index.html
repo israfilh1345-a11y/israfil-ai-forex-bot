@@ -163,7 +163,16 @@ function renderJournal(){
  <p>Virtual Risk: $${Number(t.risk)||RISK} | Target: $${Number(t.reward)||REWARD}</p><p>Result P/L: ${money(t.pnl)}</p><p>Created: ${new Date(t.createdAt).toLocaleString()}</p>
  ${t.status==="OPEN"?`<div class="trade-actions"><button data-id="${esc(t.id)}" data-result="WIN">MARK WIN</button><button class="btn-red" data-id="${esc(t.id)}" data-result="LOSS">MARK LOSS</button><button class="btn-yellow" data-id="${esc(t.id)}" data-result="BE">BREAK EVEN</button></div>`:""}</div>`).join("");
 }
-function setTrend(el,v){el.textContent=v;el.className=v==="BULLISH"?"green":v==="BEARISH"?"red":"yellow"}
+
+function setTrend(el,v){
+  if(!el){
+    console.error("Missing trend element");
+    return;
+  }
+  el.textContent=v;
+  el.className=v==="BULLISH"?"green":v==="BEARISH"?"red":"yellow";
+}
+
 function renderCard(s,x){
  let c=$("card-"+s),d=digits(s),m=c.querySelectorAll(".metric strong");
  c.querySelector(".price").textContent=fmt(x.price,d);m[0].textContent=fmt(x.bid,d);m[1].textContent=fmt(x.ask,d);m[2].textContent=fmt(x.spread,d);m[3].textContent=fmt(x.change,2)+"%";
